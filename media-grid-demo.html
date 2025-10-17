@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>朋友圈图片展示样式示意</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* 朋友圈图片展示容器 */
+        .media-container {
+            position: relative;
+            margin: 0 -16px -16px -16px;
+            padding: 0 16px;
+        }
+        
+        .media-grid {
+            display: grid;
+            gap: 4px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        /* 1张图片 */
+        .media-grid.single {
+            grid-template-columns: 1fr;
+            grid-template-rows: 200px;
+        }
+        
+        /* 2张图片 */
+        .media-grid.double {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 200px;
+        }
+        
+        /* 3张图片 */
+        .media-grid.triple {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 200px;
+        }
+        
+        /* 4张图片 */
+        .media-grid.quad {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 100px 100px;
+        }
+        
+        /* 5-6张图片 */
+        .media-grid.penta {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 100px 100px;
+        }
+        
+        /* 7-9张图片 */
+        .media-grid.nine {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 100px 100px 100px;
+        }
+        
+        .media-item {
+            position: relative;
+            overflow: hidden;
+            background: #2C2C2E;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .media-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* 更多图片提示 */
+        .media-item.more {
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .demo-section {
+            margin-bottom: 40px;
+            padding: 20px;
+            background: #1C1C1E;
+            border-radius: 16px;
+        }
+        
+        .demo-title {
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body class="bg-darkBg">
+    <div class="min-h-screen bg-darkBg p-6">
+        <h1 class="text-2xl font-bold text-white mb-8 text-center">朋友圈图片展示样式示意</h1>
+        
+        <!-- 1张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">1张图片</div>
+            <div class="media-container">
+                <div class="media-grid single">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">2张图片</div>
+            <div class="media-container">
+                <div class="media-grid double">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">3张图片</div>
+            <div class="media-container">
+                <div class="media-grid triple">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">4张图片</div>
+            <div class="media-container">
+                <div class="media-grid quad">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">5张图片</div>
+            <div class="media-container">
+                <div class="media-grid penta">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">6张图片</div>
+            <div class="media-container">
+                <div class="media-grid penta">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片6">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">7张图片</div>
+            <div class="media-container">
+                <div class="media-grid nine">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片6">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片7">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 8张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">8张图片</div>
+            <div class="media-container">
+                <div class="media-grid nine">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片6">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片7">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片8">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 9张图片 -->
+        <div class="demo-section">
+            <div class="demo-title">9张图片</div>
+            <div class="media-container">
+                <div class="media-grid nine">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片6">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片7">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片8">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片9">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10张图片（展示更多提示） -->
+        <div class="demo-section">
+            <div class="demo-title">10张图片（最多显示8张+更多提示）</div>
+            <div class="media-container">
+                <div class="media-grid nine">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片6">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=400&h=400&fit=crop" 
+                             alt="网球照片7">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=400&h=400&fit=crop" 
+                             alt="网球照片8">
+                    </div>
+                    <div class="media-item more">
+                        +2
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 布局说明 -->
+        <div class="demo-section">
+            <div class="demo-title">布局规则说明</div>
+            <div class="text-textSecondary space-y-2">
+                <p><strong>1张图片：</strong> 单列，200px高度</p>
+                <p><strong>2张图片：</strong> 双列，200px高度</p>
+                <p><strong>3张图片：</strong> 三列，200px高度</p>
+                <p><strong>4张图片：</strong> 2×2网格，100px高度</p>
+                <p><strong>5-6张图片：</strong> 3×2网格，100px高度</p>
+                <p><strong>7-9张图片：</strong> 3×3网格，100px高度</p>
+                <p><strong>10张以上：</strong> 最多显示8张图片，第9个位置显示"+N"</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

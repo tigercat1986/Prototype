@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>添加打球记录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#007AFF',
+                        textSecondary: '#8E8E93',
+                        darkBg: '#1C1C1E',
+                        darkCard: '#2C2C2E',
+                        darkInput: '#3A3A3C',
+                        tennis: {
+                            green: '#39B54A',
+                            orange: '#FF6B35',
+                            blue: '#4A90E2'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['SF Pro Display', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* 深色模式输入框 */
+        .dark-input {
+            background: transparent;
+            border: none;
+            color: white;
+            caret-color: #007AFF;
+        }
+        
+        .dark-input::placeholder {
+            color: #8E8E93;
+        }
+        
+        .dark-input:focus {
+            outline: none;
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: #2C2C2E;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
+        
+        /* 运动数据卡片 */
+        .sports-data-card {
+            background: linear-gradient(135deg, #3A3A3C 0%, #2C2C2E 100%);
+            border: 1px solid #48484A;
+        }
+        
+        /* 比赛记录卡片 */
+        .match-record-card {
+            background: transparent;
+            border: 1px solid #48484A;
+            border-radius: 0;
+        }
+        
+        /* 场地信息输入 */
+        .location-input {
+            background: transparent;
+            border: 1px solid #48484A;
+            border-radius: 8px;
+            padding: 12px;
+            color: white;
+            width: 100%;
+        }
+        
+        .location-input::placeholder {
+            color: #8E8E93;
+        }
+        
+        .location-input:focus {
+            outline: none;
+            border-color: #007AFF;
+        }
+        
+        /* 照片网格 */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        
+        .photo-item {
+            aspect-ratio: 1;
+            background: #3A3A3C;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .photo-item:hover {
+            background: #48484A;
+        }
+        
+        .photo-item.add-photo {
+            border: 2px dashed #48484A;
+        }
+        
+        /* 心情选择 */
+        .mood-item {
+            width: 48px;
+            height: 48px;
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #3A3A3C;
+        }
+        
+        .mood-item:hover {
+            background: #48484A;
+            transform: scale(1.05);
+        }
+        
+        .mood-item.active {
+            background: #007AFF;
+            transform: scale(1.1);
+        }
+        
+        /* 底部功能栏 */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #1C1C1E;
+            border-top: 1px solid #48484A;
+            padding: 16px 24px;
+            padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        }
+        
+        /* 弹出面板 */
+        .bottom-sheet {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            right: 0;
+            background: #2C2C2E;
+            border-radius: 24px 24px 0 0;
+            padding: 24px;
+            transition: bottom 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.5);
+        }
+        
+        .bottom-sheet.active {
+            bottom: 0;
+        }
+        
+        /* 遮罩层 */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 99;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* 字符计数 */
+        .char-count {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            color: #8E8E93;
+            font-size: 12px;
+        }
+        
+        /* 打球类型选择 */
+        .type-item {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #3A3A3C;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        
+        .type-item:hover {
+            background: #48484A;
+        }
+        
+        .type-item.active {
+            background: #007AFF;
+        }
+        
+        /* 日期显示 */
+        .date-display {
+            color: #8E8E93;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body class="bg-darkBg text-white">
+    <!-- 顶部导航栏 -->
+    <div class="bg-[#1C1C1E] border-b border-[#48484A] px-6 py-3 sticky top-0 z-10 backdrop-blur-xl bg-opacity-95">
+        <div class="flex items-center justify-between">
+            <!-- 取消按钮 -->
+            <button onclick="history.back()" class="w-10 h-10 flex items-center justify-center">
+                <i class="fas fa-times text-white text-xl"></i>
+            </button>
+            
+            <!-- 页面标题 -->
+            <h1 class="text-xl font-bold text-white">添加记录</h1>
+            
+            <!-- 保存按钮 -->
+            <button onclick="saveRecord()" class="px-4 py-2 bg-primary rounded-md text-white font-medium text-base hover:bg-blue-600 transition-all">
+                保存
+            </button>
+        </div>
+    </div>
+
+    <!-- 主要内容区域 -->
+    <div class="px-6 py-4 pb-32">
+        <!-- 标题和日期 -->
+        <div class="card mb-4">
+            <div class="mb-3">
+                <input type="text" 
+                       class="dark-input text-lg font-bold w-full" 
+                       placeholder="自动生成标题..."
+                       id="recordTitle">
+            </div>
+            <div class="date-display">
+                <i class="fas fa-calendar-alt mr-2"></i>
+                <span id="currentDate"></span>
+            </div>
+        </div>
+
+        <!-- 打球类型 -->
+        <div class="card mb-4">
+            <h3 class="text-base font-semibold text-white mb-3">打球类型</h3>
+            <div class="flex gap-2 overflow-x-auto pb-2">
+                <div class="type-item active" data-type="娱乐比赛">娱乐比赛</div>
+                <div class="type-item" data-type="对拉">对拉</div>
+                <div class="type-item" data-type="教练课">教练课</div>
+                <div class="type-item" data-type="正式比赛">正式比赛</div>
+                <div class="type-item" data-type="发球机">发球机</div>
+            </div>
+        </div>
+
+        <!-- 笔记内容 -->
+        <div class="card mb-4">
+            <h3 class="text-base font-semibold text-white mb-3">记录笔记</h3>
+            <div class="relative">
+                <textarea class="dark-input w-full text-base leading-relaxed resize-none" 
+                          placeholder="记录今天的打球感受..."
+                          rows="6"
+                          id="recordNote"></textarea>
+                <div class="char-count" id="charCount">0/500</div>
+            </div>
+        </div>
+
+        <!-- 比赛记录 -->
+        <div class="card mb-4" id="matchRecordSection" style="display: none;">
+            <h3 class="text-base font-semibold text-white mb-3">比赛记录</h3>
+            <div class="match-record-card p-3">
+                <div class="mb-3">
+                    <input type="text" 
+                           class="dark-input text-sm font-bold w-full" 
+                           placeholder="比赛名称..."
+                           id="matchTitle">
+                </div>
+                
+                <!-- 选手1 -->
+                <div class="flex items-center justify-between mb-2 pb-2 border-b border-[#3A3A3C]">
+                    <div class="flex items-center gap-2">
+                        <input type="text" 
+                               class="dark-input text-xs font-medium w-20" 
+                               placeholder="选手1"
+                               id="player1Name">
+                        <select class="bg-[#3A3A3C] text-white text-xs px-2 py-1 rounded" id="player1Result">
+                            <option value="获胜">获胜</option>
+                            <option value="失利">失利</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" 
+                               class="dark-input text-sm font-bold w-8 text-center" 
+                               placeholder="0"
+                               id="player1Set1">
+                        <input type="number" 
+                               class="dark-input text-sm font-bold w-8 text-center" 
+                               placeholder="0"
+                               id="player1Set2">
+                        <input type="number" 
+                               class="dark-input text-sm font-bold w-8 text-center" 
+                               placeholder="0"
+                               id="player1Set3">
+                    </div>
+                </div>
+                
+                <!-- 选手2 -->
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <input type="text" 
+                               class="dark-input text-xs font-medium w-20" 
+                               placeholder="选手2"
+                               id="player2Name">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" 
+                               class="dark-input text-sm font-bold w-8 text-center" 
+                               placeholder="0"
+                               id="player2Set1">
+                        <input type="number" 
+                               class="dark-input text-sm font-bold w-8 text-center" 
+                               placeholder="0"
+                               id="player2Set2">
+                        <input type="number" 
+                               class="dark-input text-sm font-bold w-8 text-center" 
+                               placeholder="0"
+                               id="player2Set3">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 运动数据 -->
+        <div class="card mb-4">
+            <h3 class="text-base font-semibold text-white mb-3">运动数据</h3>
+            <div class="sports-data-card p-4 rounded-xl">
+                <div class="flex items-center justify-between">
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">
+                            <input type="number" 
+                                   class="dark-input text-center w-16" 
+                                   placeholder="142"
+                                   id="avgHeartRate"> 
+                            <span class="text-sm font-normal text-textSecondary">bpm</span>
+                        </div>
+                        <div class="text-textSecondary text-xs mt-1">平均心率</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">
+                            <input type="number" 
+                                   class="dark-input text-center w-16" 
+                                   placeholder="90"
+                                   id="playDuration"> 
+                            <span class="text-sm font-normal text-textSecondary">分钟</span>
+                        </div>
+                        <div class="text-textSecondary text-xs mt-1">打球时长</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">
+                            <input type="number" 
+                                   class="dark-input text-center w-16" 
+                                   placeholder="485"
+                                   id="calories"> 
+                            <span class="text-sm font-normal text-textSecondary">kcal</span>
+                        </div>
+                        <div class="text-textSecondary text-xs mt-1">动态千卡</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 照片 -->
+        <div class="card mb-4">
+            <h3 class="text-base font-semibold text-white mb-3">打球照片</h3>
+            <div class="photo-grid" id="photoGrid">
+                <div class="photo-item add-photo" onclick="addPhoto()">
+                    <i class="fas fa-plus text-textSecondary text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 心情 -->
+        <div class="card mb-4">
+            <h3 class="text-base font-semibold text-white mb-3">打球心情</h3>
+            <div class="flex gap-3">
+                <div class="mood-item active" data-mood="开心">
+                    <i class="fas fa-smile text-xl"></i>
+                </div>
+                <div class="mood-item" data-mood="满足">
+                    <i class="fas fa-grin text-xl"></i>
+                </div>
+                <div class="mood-item" data-mood="兴奋">
+                    <i class="fas fa-fire text-xl"></i>
+                </div>
+                <div class="mood-item" data-mood="专注">
+                    <i class="fas fa-eye text-xl"></i>
+                </div>
+                <div class="mood-item" data-mood="疲惫">
+                    <i class="fas fa-tired text-xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 场地信息 -->
+        <div class="card mb-4">
+            <h3 class="text-base font-semibold text-white mb-3">场地信息</h3>
+            <input type="text" 
+                   class="location-input" 
+                   placeholder="输入场地名称..."
+                   id="locationInput">
+        </div>
+    </div>
+
+    <!-- 底部功能栏 -->
+    <div class="bottom-bar">
+        <div class="flex items-center justify-center gap-6">
+            <button onclick="openPhotoSheet()" class="w-14 h-14 bg-[#3A3A3C] rounded-md flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
+                <i class="fas fa-image text-xl text-white"></i>
+            </button>
+            <button onclick="openTypeSheet()" class="w-14 h-14 bg-[#3A3A3C] rounded-md flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
+                <i class="fas fa-list text-xl text-white"></i>
+            </button>
+            <button onclick="openDataSheet()" class="w-14 h-14 bg-[#3A3A3C] rounded-md flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
+                <i class="fas fa-heartbeat text-xl text-white"></i>
+            </button>
+            <button onclick="openMoodSheet()" class="w-14 h-14 bg-[#3A3A3C] rounded-md flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
+                <i class="fas fa-smile text-xl text-white"></i>
+            </button>
+            <button onclick="openScoreSheet()" class="w-14 h-14 bg-[#3A3A3C] rounded-md flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all">
+                <i class="fas fa-trophy text-xl text-white"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay" onclick="closeAllSheets()"></div>
+
+    <!-- 底部弹出面板 -->
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="w-12 h-1 bg-[#48484A] rounded-full mx-auto mb-6"></div>
+        <div id="sheetContent">
+            <!-- 动态内容 -->
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let selectedType = '娱乐比赛';
+        let selectedMood = '开心';
+        let photos = [];
+        let currentSheet = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCurrentDate();
+            updateCharCount();
+            setupEventListeners();
+        });
+
+        // 更新当前日期
+        function updateCurrentDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const day = now.getDate();
+            const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            const weekday = weekdays[now.getDay()];
+            
+            document.getElementById('currentDate').textContent = `${year}年${month}月${day}日 ${weekday}`;
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 打球类型选择
+            document.querySelectorAll('.type-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    document.querySelectorAll('.type-item').forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedType = this.dataset.type;
+                    
+                    // 如果是正式比赛，显示比赛记录
+                    if (selectedType === '正式比赛') {
+                        document.getElementById('matchRecordSection').style.display = 'block';
+                    } else {
+                        document.getElementById('matchRecordSection').style.display = 'none';
+                    }
+                });
+            });
+
+            // 心情选择
+            document.querySelectorAll('.mood-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    document.querySelectorAll('.mood-item').forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                    selectedMood = this.dataset.mood;
+                });
+            });
+
+            // 字符计数
+            document.getElementById('recordNote').addEventListener('input', updateCharCount);
+        }
+
+        // 更新字符计数
+        function updateCharCount() {
+            const textarea = document.getElementById('recordNote');
+            const charCount = document.getElementById('charCount');
+            const count = textarea.value.length;
+            charCount.textContent = `${count}/500`;
+            
+            if (count > 500) {
+                charCount.classList.add('text-red-500');
+            } else {
+                charCount.classList.remove('text-red-500');
+            }
+        }
+
+        // 添加照片
+        function addPhoto() {
+            if (photos.length >= 9) {
+                alert('最多只能添加9张照片');
+                return;
+            }
+            
+            // 模拟添加照片
+            photos.push(`photo_${photos.length + 1}.jpg`);
+            updatePhotoGrid();
+        }
+
+        // 更新照片网格
+        function updatePhotoGrid() {
+            const grid = document.getElementById('photoGrid');
+            grid.innerHTML = '';
+            
+            photos.forEach((photo, index) => {
+                const photoItem = document.createElement('div');
+                photoItem.className = 'photo-item';
+                photoItem.innerHTML = `
+                    <img src="https://via.placeholder.com/100x100/3A3A3C/FFFFFF?text=${index + 1}" 
+                         alt="照片${index + 1}" 
+                         class="w-full h-full object-cover rounded-lg">
+                    <button onclick="removePhoto(${index})" 
+                            class="absolute -top-2 -right-2 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center text-white text-xs">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                photoItem.style.position = 'relative';
+                grid.appendChild(photoItem);
+            });
+            
+            if (photos.length < 9) {
+                const addButton = document.createElement('div');
+                addButton.className = 'photo-item add-photo';
+                addButton.onclick = addPhoto;
+                addButton.innerHTML = '<i class="fas fa-plus text-textSecondary text-xl"></i>';
+                grid.appendChild(addButton);
+            }
+        }
+
+        // 删除照片
+        function removePhoto(index) {
+            photos.splice(index, 1);
+            updatePhotoGrid();
+        }
+
+        // 打开底部面板
+        function openSheet(content) {
+            document.getElementById('sheetContent').innerHTML = content;
+            document.getElementById('overlay').classList.add('active');
+            document.getElementById('bottomSheet').classList.add('active');
+            currentSheet = 'open';
+        }
+
+        // 关闭所有面板
+        function closeAllSheets() {
+            document.getElementById('overlay').classList.remove('active');
+            document.getElementById('bottomSheet').classList.remove('active');
+            currentSheet = null;
+        }
+
+        // 照片面板
+        function openPhotoSheet() {
+            const content = `
+                <h3 class="text-xl font-bold text-white mb-6">选择照片</h3>
+                <div class="space-y-4">
+                    <button onclick="addPhoto(); closeAllSheets();" class="w-full py-4 px-6 bg-[#3A3A3C] rounded-xl text-white text-base font-medium hover:bg-[#48484A] transition-all">
+                        <i class="fas fa-camera mr-3"></i>拍照
+                    </button>
+                    <button onclick="addPhoto(); closeAllSheets();" class="w-full py-4 px-6 bg-[#3A3A3C] rounded-xl text-white text-base font-medium hover:bg-[#48484A] transition-all">
+                        <i class="fas fa-images mr-3"></i>从相册选择
+                    </button>
+                </div>
+            `;
+            openSheet(content);
+        }
+
+        // 类型面板
+        function openTypeSheet() {
+            const content = `
+                <h3 class="text-xl font-bold text-white mb-6">打球类型</h3>
+                <div class="space-y-3">
+                    ${['娱乐比赛', '对拉', '教练课', '正式比赛', '发球机'].map(type => `
+                        <button onclick="selectType('${type}'); closeAllSheets();" 
+                                class="w-full py-4 px-6 bg-[#3A3A3C] rounded-xl text-white text-base font-medium hover:bg-[#48484A] transition-all ${selectedType === type ? 'bg-primary' : ''}">
+                            ${type}
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            openSheet(content);
+        }
+
+        // 数据面板
+        function openDataSheet() {
+            const content = `
+                <h3 class="text-xl font-bold text-white mb-6">运动数据</h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-white">平均心率</span>
+                        <input type="number" class="bg-[#3A3A3C] text-white px-3 py-2 rounded-lg w-20 text-center" placeholder="142">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-white">打球时长</span>
+                        <input type="number" class="bg-[#3A3A3C] text-white px-3 py-2 rounded-lg w-20 text-center" placeholder="90">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-white">动态千卡</span>
+                        <input type="number" class="bg-[#3A3A3C] text-white px-3 py-2 rounded-lg w-20 text-center" placeholder="485">
+                    </div>
+                    <button onclick="closeAllSheets();" class="w-full py-4 bg-primary rounded-xl text-white text-base font-medium mt-6">
+                        完成
+                    </button>
+                </div>
+            `;
+            openSheet(content);
+        }
+
+        // 心情面板
+        function openMoodSheet() {
+            const content = `
+                <h3 class="text-xl font-bold text-white mb-6">打球心情</h3>
+                <div class="grid grid-cols-3 gap-4">
+                    ${[
+                        {mood: '开心', icon: 'fas fa-smile'},
+                        {mood: '满足', icon: 'fas fa-grin'},
+                        {mood: '兴奋', icon: 'fas fa-fire'},
+                        {mood: '专注', icon: 'fas fa-eye'},
+                        {mood: '疲惫', icon: 'fas fa-tired'},
+                        {mood: '紧张', icon: 'fas fa-exclamation'}
+                    ].map(item => `
+                        <button onclick="selectMood('${item.mood}'); closeAllSheets();" 
+                                class="flex flex-col items-center p-4 bg-[#3A3A3C] rounded-xl hover:bg-[#48484A] transition-all ${selectedMood === item.mood ? 'bg-primary' : ''}">
+                            <i class="${item.icon} text-2xl mb-2"></i>
+                            <span class="text-sm text-white">${item.mood}</span>
+                        </button>
+                    `).join('')}
+                </div>
+            `;
+            openSheet(content);
+        }
+
+        // 比分面板
+        function openScoreSheet() {
+            const content = `
+                <h3 class="text-xl font-bold text-white mb-6">比赛记录</h3>
+                <div class="space-y-4">
+                    <input type="text" class="w-full bg-[#3A3A3C] text-white px-4 py-3 rounded-xl" placeholder="比赛名称">
+                    <div class="bg-[#3A3A3C] p-4 rounded-xl">
+                        <div class="flex items-center justify-between mb-3">
+                            <input type="text" class="bg-transparent text-white text-sm" placeholder="选手1">
+                            <div class="flex gap-2">
+                                <input type="number" class="w-8 h-8 bg-transparent text-white text-center border border-[#48484A] rounded" placeholder="0">
+                                <input type="number" class="w-8 h-8 bg-transparent text-white text-center border border-[#48484A] rounded" placeholder="0">
+                                <input type="number" class="w-8 h-8 bg-transparent text-white text-center border border-[#48484A] rounded" placeholder="0">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <input type="text" class="bg-transparent text-white text-sm" placeholder="选手2">
+                            <div class="flex gap-2">
+                                <input type="number" class="w-8 h-8 bg-transparent text-white text-center border border-[#48484A] rounded" placeholder="0">
+                                <input type="number" class="w-8 h-8 bg-transparent text-white text-center border border-[#48484A] rounded" placeholder="0">
+                                <input type="number" class="w-8 h-8 bg-transparent text-white text-center border border-[#48484A] rounded" placeholder="0">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="closeAllSheets();" class="w-full py-4 bg-primary rounded-xl text-white text-base font-medium">
+                        完成
+                    </button>
+                </div>
+            `;
+            openSheet(content);
+        }
+
+        // 选择类型
+        function selectType(type) {
+            selectedType = type;
+            document.querySelectorAll('.type-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.type === type) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        // 选择心情
+        function selectMood(mood) {
+            selectedMood = mood;
+            document.querySelectorAll('.mood-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.mood === mood) {
+                    item.classList.add('active');
+                }
+            });
+        }
+
+        // 保存记录
+        function saveRecord() {
+            const recordData = {
+                title: document.getElementById('recordTitle').value || `自动生成-${selectedType}`,
+                type: selectedType,
+                note: document.getElementById('recordNote').value,
+                mood: selectedMood,
+                photos: photos,
+                sportsData: {
+                    avgHeartRate: document.getElementById('avgHeartRate').value,
+                    playDuration: document.getElementById('playDuration').value,
+                    calories: document.getElementById('calories').value
+                },
+                matchRecord: selectedType === '正式比赛' ? {
+                    title: document.getElementById('matchTitle').value,
+                    player1: {
+                        name: document.getElementById('player1Name').value,
+                        result: document.getElementById('player1Result').value,
+                        sets: [
+                            document.getElementById('player1Set1').value,
+                            document.getElementById('player1Set2').value,
+                            document.getElementById('player1Set3').value
+                        ]
+                    },
+                    player2: {
+                        name: document.getElementById('player2Name').value,
+                        sets: [
+                            document.getElementById('player2Set1').value,
+                            document.getElementById('player2Set2').value,
+                            document.getElementById('player2Set3').value
+                        ]
+                    }
+                } : null,
+                location: document.getElementById('locationInput').value,
+                date: new Date().toISOString()
+            };
+            
+            console.log('保存记录:', recordData);
+            alert('记录保存成功！');
+            
+            // 这里可以发送到服务器或保存到本地存储
+            // 然后跳转到记录列表页面
+            // window.location.href = 'note-list.html';
+        }
+    </script>
+</body>
+</html>

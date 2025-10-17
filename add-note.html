@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>添加打球记录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#007AFF',
+                        secondary: '#F5F5F7',
+                        textPrimary: '#1C1C1E',
+                        textSecondary: '#8E8E93',
+                        dark: {
+                            bg: '#1C1C1E',
+                            card: '#2C2C2E',
+                            input: '#3A3A3C'
+                        },
+                        tennis: {
+                            green: '#39B54A',
+                            orange: '#FF6B35',
+                            blue: '#4A90E2'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['SF Pro Display', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* 深色模式输入框 */
+        .dark-input {
+            background: transparent;
+            border: none;
+            color: white;
+            caret-color: #007AFF;
+        }
+        
+        .dark-input::placeholder {
+            color: #8E8E93;
+        }
+        
+        .dark-input:focus {
+            outline: none;
+        }
+        
+        /* 底部功能按钮 */
+        .function-btn {
+            width: 56px;
+            height: 56px;
+            background: #3A3A3C;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .function-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+        
+        .function-btn:active {
+            transform: scale(0.95);
+        }
+        
+        /* 弹出面板 */
+        .bottom-sheet {
+            position: fixed;
+            bottom: -100%;
+            left: 0;
+            right: 0;
+            background: #2C2C2E;
+            border-radius: 24px 24px 0 0;
+            padding: 24px;
+            transition: bottom 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.5);
+        }
+        
+        .bottom-sheet.active {
+            bottom: 0;
+        }
+        
+        /* 遮罩层 */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 99;
+        }
+        
+        .overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        /* 网球心情样式 */
+        .tennis-mood {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #C8E74E 0%, #A8D92B 100%);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(200, 231, 78, 0.3);
+        }
+        
+        .tennis-mood::before,
+        .tennis-mood::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+        }
+        
+        .tennis-mood::before {
+            transform: rotate(-25deg);
+            top: 35%;
+        }
+        
+        .tennis-mood::after {
+            transform: rotate(25deg);
+            top: 60%;
+        }
+        
+        .tennis-face {
+            position: relative;
+            z-index: 1;
+            font-size: 16px;
+        }
+        
+        .tennis-bulb, .tennis-angry-symbol {
+            position: absolute;
+            top: -4px;
+            right: 6px;
+            font-size: 12px;
+            z-index: 2;
+        }
+        
+        /* 照片网格 */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        
+        .photo-item {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* 类型选择按钮 */
+        .type-btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            background: #3A3A3C;
+            color: white;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            font-size: 16px;
+            white-space: nowrap;
+        }
+        
+        .type-btn.active {
+            background: #007AFF;
+            border-color: #007AFF;
+            box-shadow: 0 4px 12px rgba(0, 122, 255, 0.4);
+        }
+        
+        /* 运动数据卡片 */
+        .data-card {
+            background: linear-gradient(135deg, #3A3A3C 0%, #2C2C2E 100%);
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid #48484A;
+        }
+    </style>
+</head>
+<body class="bg-dark-bg">
+    <!-- 顶部导航 -->
+    <div class="fixed top-0 left-0 right-0 z-50 px-6 pt-4 pb-2 flex items-center justify-between">
+        <button onclick="closeNote()" class="w-10 h-10 rounded-full bg-dark-card flex items-center justify-center text-white">
+            <i class="fas fa-times text-lg"></i>
+        </button>
+        <button onclick="saveNote()" class="px-6 py-2.5 rounded-md bg-primary text-white font-medium text-base shadow-md hover:shadow-lg transition-all">
+            确认
+        </button>
+    </div>
+
+    <!-- 主输入区域 -->
+    <div class="pt-20 px-6 pb-32 min-h-screen">
+        <!-- 标题输入 -->
+        <input 
+            type="text" 
+            id="noteTitle" 
+            placeholder="晨间网球"
+            class="dark-input w-full text-[28px] font-bold mb-3"
+            value="">
+        
+        <!-- 日期时间 -->
+        <div class="flex items-center gap-2 mb-6 text-textSecondary text-sm">
+            <i class="fas fa-clock"></i>
+            <span id="displayDateTime">2025年10月14日 18:54</span>
+        </div>
+        
+        <!-- 内容输入 -->
+        <textarea 
+            id="noteContent" 
+            placeholder="写点什么..."
+            class="dark-input w-full text-base leading-relaxed resize-none"
+            rows="10"></textarea>
+        
+        <!-- 字数统计 -->
+        <div class="text-right text-textSecondary text-sm mt-2">
+            <span id="noteCount">0</span>/500
+        </div>
+    </div>
+
+    <!-- 底部功能栏 -->
+    <div class="fixed bottom-0 left-0 right-0 bg-dark-bg border-t border-dark-card px-6 py-4 pb-8">
+        <div class="flex items-center justify-start gap-4">
+            <!-- 照片 -->
+            <button class="function-btn" onclick="openPhotoSheet()">
+                <i class="fas fa-image text-xl text-white"></i>
+            </button>
+            
+            <!-- 打球类型 -->
+            <button class="function-btn" onclick="openTypeSheet()">
+                <i class="fas fa-basketball-ball text-xl text-white"></i>
+            </button>
+            
+            <!-- 运动数据 -->
+            <button class="function-btn" onclick="openDataSheet()">
+                <i class="fab fa-apple text-xl text-white"></i>
+            </button>
+            
+            <!-- 心情 -->
+            <button class="function-btn" onclick="openMoodSheet()">
+                <i class="fas fa-smile text-xl text-white"></i>
+            </button>
+            
+            <!-- 比分 -->
+            <button class="function-btn" onclick="openScoreSheet()">
+                <i class="fas fa-trophy text-xl text-white"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div class="overlay" id="overlay" onclick="closeAllSheets()"></div>
+
+    <!-- 打球类型面板 -->
+    <div class="bottom-sheet" id="typeSheet">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold text-white">打球类型</h3>
+            <button onclick="closeAllSheets()" class="text-textSecondary">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div class="space-y-3 mb-6">
+            <button class="type-btn w-full text-left" onclick="selectType('casual', this)">
+                <i class="fas fa-volleyball-ball mr-3"></i>娱乐比赛
+            </button>
+            <button class="type-btn w-full text-left" onclick="selectType('rally', this)">
+                <i class="fas fa-exchange-alt mr-3"></i>对拉
+            </button>
+            <button class="type-btn w-full text-left" onclick="selectType('coach', this)">
+                <i class="fas fa-chalkboard-teacher mr-3"></i>教练课
+            </button>
+            <button class="type-btn w-full text-left" onclick="selectType('match', this)">
+                <i class="fas fa-trophy mr-3"></i>正式比赛
+            </button>
+            <button class="type-btn w-full text-left" onclick="selectType('machine', this)">
+                <i class="fas fa-robot mr-3"></i>发球机
+            </button>
+        </div>
+        <button onclick="closeAllSheets()" class="w-full py-4 rounded-md bg-primary text-white font-medium shadow-md">
+            完成
+        </button>
+    </div>
+
+    <!-- 心情面板 -->
+    <div class="bottom-sheet" id="moodSheet">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold text-white">今天心情</h3>
+            <button onclick="closeAllSheets()" class="text-textSecondary">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div class="grid grid-cols-4 gap-6 mb-6">
+            <button onclick="selectMood('happy', this)" class="flex flex-col items-center gap-2 p-3 rounded-xl transition-all hover:bg-dark-card">
+                <div class="tennis-mood">
+                    <span class="tennis-face">^_^</span>
+                </div>
+                <span class="text-white text-sm">开心</span>
+            </button>
+            <button onclick="selectMood('frustrated', this)" class="flex flex-col items-center gap-2 p-3 rounded-xl transition-all hover:bg-dark-card">
+                <div class="tennis-mood">
+                    <span class="tennis-face">T_T</span>
+                </div>
+                <span class="text-white text-sm">沮丧</span>
+            </button>
+            <button onclick="selectMood('enlightened', this)" class="flex flex-col items-center gap-2 p-3 rounded-xl transition-all hover:bg-dark-card">
+                <div class="tennis-mood">
+                    <span class="tennis-bulb">💡</span>
+                    <span class="tennis-face">-_-</span>
+                </div>
+                <span class="text-white text-sm">悟了</span>
+            </button>
+            <button onclick="selectMood('angry', this)" class="flex flex-col items-center gap-2 p-3 rounded-xl transition-all hover:bg-dark-card">
+                <div class="tennis-mood">
+                    <span class="tennis-angry-symbol">💢</span>
+                    <span class="tennis-face">>_<</span>
+                </div>
+                <span class="text-white text-sm">生气</span>
+            </button>
+        </div>
+        <button onclick="closeAllSheets()" class="w-full py-4 rounded-md bg-primary text-white font-medium shadow-md">
+            完成
+        </button>
+    </div>
+
+    <!-- 照片面板 -->
+    <div class="bottom-sheet" id="photoSheet">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold text-white">打球照片</h3>
+            <button onclick="closeAllSheets()" class="text-textSecondary">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        <div class="mb-6">
+            <div class="photo-grid" id="photoGrid">
+                <!-- 添加照片按钮 -->
+                <button onclick="addPhoto()" class="photo-item border-2 border-dashed border-gray-600 bg-dark-card flex items-center justify-center">
+                    <i class="fas fa-plus text-2xl text-gray-500"></i>
+                </button>
+            </div>
+            <p class="text-textSecondary text-sm mt-3 text-center">
+                <span id="photoCount">0</span>/9 张照片
+            </p>
+        </div>
+        <button onclick="closeAllSheets()" class="w-full py-4 rounded-md bg-primary text-white font-medium shadow-md">
+            完成
+        </button>
+    </div>
+
+    <!-- 运动数据面板 -->
+    <div class="bottom-sheet" id="dataSheet">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold text-white">运动数据</h3>
+            <button onclick="closeAllSheets()" class="text-textSecondary">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <!-- 未同步状态 -->
+        <div id="noData" class="text-center py-12">
+            <i class="fab fa-apple text-6xl text-gray-600 mb-4"></i>
+            <p class="text-white text-lg mb-2">未同步数据</p>
+            <p class="text-textSecondary text-sm mb-6">从 Apple Watch 同步运动数据</p>
+            <button onclick="syncData()" class="px-8 py-3 rounded-md bg-primary text-white font-medium shadow-md">
+                <i class="fas fa-sync-alt mr-2"></i>同步数据
+            </button>
+        </div>
+        
+        <!-- 已同步状态 -->
+        <div id="hasData" class="hidden">
+            <div class="data-card mb-4">
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="text-center">
+                        <div class="text-textSecondary text-sm mb-2">时长</div>
+                        <div class="text-white text-2xl font-bold">90<span class="text-base">分钟</span></div>
+                    </div>
+                    <div class="text-center border-l border-r border-gray-600">
+                        <div class="text-textSecondary text-sm mb-2">卡路里</div>
+                        <div class="text-orange-500 text-2xl font-bold">485<span class="text-base">kcal</span></div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-textSecondary text-sm mb-2">心率</div>
+                        <div class="text-red-500 text-2xl font-bold">142<span class="text-base">bpm</span></div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="syncData()" class="w-full py-3 rounded-md bg-dark-card text-white text-sm">
+                <i class="fas fa-sync-alt mr-2"></i>重新同步
+            </button>
+        </div>
+        
+        <button onclick="closeAllSheets()" class="w-full py-4 rounded-md bg-primary text-white font-medium shadow-md mt-6">
+            完成
+        </button>
+    </div>
+
+    <!-- 比分面板 -->
+    <div class="bottom-sheet" id="scoreSheet">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-xl font-bold text-white">比分记录</h3>
+            <button onclick="closeAllSheets()" class="text-textSecondary">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="data-card mb-4">
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-white font-medium text-lg">我</span>
+                    <div class="flex gap-2">
+                        <span class="bg-tennis-green text-white px-4 py-2 rounded-md font-bold text-lg min-w-[48px] text-center">6</span>
+                        <span class="bg-tennis-green text-white px-4 py-2 rounded-md font-bold text-lg min-w-[48px] text-center">6</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-white font-medium text-lg">对手</span>
+                    <div class="flex gap-2">
+                        <span class="bg-gray-600 text-white px-4 py-2 rounded-md font-bold text-lg min-w-[48px] text-center">4</span>
+                        <span class="bg-gray-600 text-white px-4 py-2 rounded-md font-bold text-lg min-w-[48px] text-center">3</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <button onclick="importScore()" class="w-full py-3 rounded-md bg-dark-card text-primary text-base font-medium mb-3">
+            <i class="fas fa-download mr-2"></i>导入历史比分
+        </button>
+        
+        <button onclick="closeAllSheets()" class="w-full py-4 rounded-md bg-primary text-white font-medium shadow-md">
+            完成
+        </button>
+    </div>
+
+    <script>
+        // 全局状态
+        let selectedType = null;
+        let selectedMood = null;
+        let photoList = [];
+        let hasWatchData = false;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDateTime();
+            autoGenerateTitle();
+            
+            // 监听笔记输入
+            document.getElementById('noteContent').addEventListener('input', function() {
+                document.getElementById('noteCount').textContent = this.value.length;
+            });
+        });
+
+        // 更新日期时间
+        function updateDateTime() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = (now.getMonth() + 1).toString();
+            const day = now.getDate().toString();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            
+            document.getElementById('displayDateTime').textContent = 
+                `${year}年${month}月${day}日 ${hours}:${minutes}`;
+        }
+
+        // 自动生成标题
+        function autoGenerateTitle() {
+            const hour = new Date().getHours();
+            let title = '';
+            
+            if (hour >= 5 && hour < 12) {
+                title = '晨间网球';
+            } else if (hour >= 12 && hour < 17) {
+                title = '午后网球';
+            } else if (hour >= 17 && hour < 22) {
+                title = '傍晚网球';
+            } else {
+                title = '深夜网球';
+            }
+            
+            const day = new Date().getDay();
+            if (day === 0 || day === 6) {
+                title = '周末网球';
+            }
+            
+            document.getElementById('noteTitle').value = title;
+        }
+
+        // 打开面板
+        function openSheet(sheetId) {
+            closeAllSheets();
+            setTimeout(() => {
+                document.getElementById('overlay').classList.add('active');
+                document.getElementById(sheetId).classList.add('active');
+            }, 10);
+        }
+
+        function openTypeSheet() { openSheet('typeSheet'); }
+        function openMoodSheet() { openSheet('moodSheet'); }
+        function openPhotoSheet() { openSheet('photoSheet'); }
+        function openDataSheet() { openSheet('dataSheet'); }
+        function openScoreSheet() { openSheet('scoreSheet'); }
+
+        // 关闭所有面板
+        function closeAllSheets() {
+            document.getElementById('overlay').classList.remove('active');
+            document.querySelectorAll('.bottom-sheet').forEach(sheet => {
+                sheet.classList.remove('active');
+            });
+        }
+
+        // 选择类型
+        function selectType(type, btn) {
+            selectedType = type;
+            document.querySelectorAll('#typeSheet .type-btn').forEach(b => {
+                b.classList.remove('active');
+            });
+            btn.classList.add('active');
+            
+            showToast('已选择：' + btn.textContent.trim());
+        }
+
+        // 选择心情
+        function selectMood(mood, btn) {
+            selectedMood = mood;
+            document.querySelectorAll('#moodSheet button').forEach(b => {
+                b.style.background = '';
+            });
+            btn.style.background = 'rgba(0, 122, 255, 0.2)';
+            
+            showToast('心情已记录');
+        }
+
+        // 添加照片
+        function addPhoto() {
+            if (photoList.length >= 9) {
+                showToast('最多只能添加9张照片');
+                return;
+            }
+            
+            const photoUrl = `https://images.unsplash.com/photo-${1554068865 + photoList.length * 1000}-24cecd4e34b8?w=300&h=300&fit=crop`;
+            photoList.push(photoUrl);
+            updatePhotoGrid();
+            showToast('照片已添加');
+        }
+
+        // 更新照片网格
+        function updatePhotoGrid() {
+            const grid = document.getElementById('photoGrid');
+            grid.innerHTML = '';
+            
+            // 添加已有照片
+            photoList.forEach((url, index) => {
+                const photoItem = document.createElement('div');
+                photoItem.className = 'photo-item relative';
+                photoItem.innerHTML = `
+                    <img src="${url}" class="w-full h-full object-cover">
+                    <button onclick="removePhoto(${index})" class="absolute top-2 right-2 w-8 h-8 bg-black bg-opacity-70 rounded-full flex items-center justify-center text-white">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                grid.appendChild(photoItem);
+            });
+            
+            // 添加"添加照片"按钮
+            if (photoList.length < 9) {
+                const addBtn = document.createElement('button');
+                addBtn.className = 'photo-item border-2 border-dashed border-gray-600 bg-dark-card flex items-center justify-center';
+                addBtn.onclick = addPhoto;
+                addBtn.innerHTML = '<i class="fas fa-plus text-2xl text-gray-500"></i>';
+                grid.appendChild(addBtn);
+            }
+            
+            document.getElementById('photoCount').textContent = photoList.length;
+        }
+
+        // 删除照片
+        function removePhoto(index) {
+            photoList.splice(index, 1);
+            updatePhotoGrid();
+            showToast('照片已删除');
+        }
+
+        // 同步数据
+        function syncData() {
+            hasWatchData = true;
+            document.getElementById('noData').classList.add('hidden');
+            document.getElementById('hasData').classList.remove('hidden');
+            showToast('数据同步成功');
+        }
+
+        // 导入比分
+        function importScore() {
+            showToast('比分导入成功');
+        }
+
+        // 关闭页面
+        function closeNote() {
+            if (confirm('确定要放弃编辑吗？')) {
+                history.back();
+            }
+        }
+
+        // 保存记录
+        function saveNote() {
+            const title = document.getElementById('noteTitle').value.trim();
+            const content = document.getElementById('noteContent').value.trim();
+            
+            if (!title) {
+                showToast('请输入标题');
+                return;
+            }
+            
+            if (!selectedType) {
+                showToast('请选择打球类型');
+                return;
+            }
+            
+            showToast('记录保存成功！');
+            setTimeout(() => {
+                window.location.href = 'note-detail.html';
+            }, 1000);
+        }
+
+        // 显示提示
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-20 left-1/2 transform -translate-x-1/2 bg-dark-card text-white px-6 py-3 rounded-xl shadow-2xl z-50 border border-gray-700';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, -20px)';
+                setTimeout(() => {
+                    document.body.removeChild(toast);
+                }, 300);
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
+

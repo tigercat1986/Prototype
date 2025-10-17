@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>添加打球记录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#007AFF',
+                        textSecondary: '#8E8E93',
+                        darkBg: '#1C1C1E',
+                        darkCard: '#2C2C2E',
+                        darkInput: '#3A3A3C',
+                        tennis: {
+                            green: '#39B54A',
+                            orange: '#FF6B35',
+                            blue: '#4A90E2'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['SF Pro Display', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* 深色模式输入框 */
+        .dark-input {
+            background: transparent;
+            border: none;
+            color: white;
+            caret-color: #007AFF;
+        }
+        
+        .dark-input::placeholder {
+            color: #8E8E93;
+        }
+        
+        .dark-input:focus {
+            outline: none;
+        }
+        
+        /* 闪烁光标 */
+        .blinking-cursor::after {
+            content: '|';
+            color: #007AFF;
+            animation: blink 1s infinite;
+            font-weight: normal;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        
+        /* 卡片样式 */
+        .card {
+            background: #2C2C2E;
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
+        
+        /* 运动数据卡片 */
+        .sports-data-card {
+            background: linear-gradient(135deg, #3A3A3C 0%, #2C2C2E 100%);
+            border: 1px solid #48484A;
+        }
+        
+        /* 比赛记录卡片 */
+        .match-record-card {
+            background: transparent;
+            border: 1px solid #48484A;
+            border-radius: 0;
+        }
+        
+        /* 照片网格 */
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        
+        .photo-item {
+            aspect-ratio: 1;
+            background: #3A3A3C;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .photo-item:hover {
+            background: #48484A;
+        }
+        
+        .photo-item.add-photo {
+            border: 2px dashed #48484A;
+        }
+        
+        /* 心情选择 */
+        .mood-item {
+            width: 40px;
+            height: 40px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #3A3A3C;
+        }
+        
+        .mood-item:hover {
+            background: #48484A;
+            transform: scale(1.05);
+        }
+        
+        .mood-item.active {
+            background: #007AFF;
+            transform: scale(1.1);
+        }
+        
+        /* Toast 提示样式 */
+        .toast {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: #2C2C2E;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            border: 1px solid #48484A;
+            z-index: 50;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.hide {
+            transform: translateX(-50%) translateY(-20px);
+            opacity: 0;
+        }
+        
+        /* 照片预览样式 */
+        .photo-thumbnail {
+            position: relative;
+            width: 64px;
+            height: 64px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #3A3A3C;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+        
+        .photo-thumbnail:hover {
+            transform: scale(1.05);
+        }
+        
+        .photo-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .photo-thumbnail .delete-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 16px;
+            height: 16px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 8px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        
+        .photo-thumbnail:hover .delete-btn {
+            opacity: 1;
+        }
+        
+        .photo-thumbnail .delete-btn:hover {
+            background: rgba(255, 59, 48, 0.9);
+        }
+        
+        /* 上传按钮位置过渡动画 */
+        #uploadButtons {
+            transition: left 0.3s ease;
+        }
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #1C1C1E;
+            border-top: 1px solid #48484A;
+            padding: 16px 24px;
+            padding-bottom: calc(16px + env(safe-area-inset-bottom));
+        }
+        
+        /* 字符计数 */
+        .char-count {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            color: #8E8E93;
+            font-size: 12px;
+        }
+        
+        /* 打球类型选择 */
+        .type-item {
+            padding: 6px 12px;
+            border-radius: 16px;
+            background: #3A3A3C;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        
+        .type-item:hover {
+            background: #48484A;
+        }
+        
+        .type-item.active {
+            background: #007AFF;
+        }
+        
+        /* 日期显示 */
+        .date-display {
+            color: #8E8E93;
+            font-size: 14px;
+        }
+        
+        /* 场地输入 */
+        .location-input {
+            background: transparent;
+            border: 1px solid #48484A;
+            border-radius: 8px;
+            padding: 12px;
+            color: white;
+            width: 100%;
+        }
+        
+        .location-input::placeholder {
+            color: #8E8E93;
+        }
+        
+        .location-input:focus {
+            outline: none;
+            border-color: #007AFF;
+        }
+    </style>
+</head>
+<body class="bg-darkBg text-white">
+    <!-- 顶部导航栏 -->
+    <div class="bg-[#1C1C1E] border-b border-[#48484A] px-6 py-3 sticky top-0 z-10 backdrop-blur-xl bg-opacity-95">
+        <div class="flex items-center justify-between">
+            <!-- 取消按钮 -->
+            <button onclick="history.back()" class="text-white text-base">
+                取消
+            </button>
+            
+            <!-- 页面标题 -->
+            <h1 class="text-xl font-bold text-white">打球记录</h1>
+            
+            <!-- 保存按钮 -->
+            <button onclick="saveRecord()" class="text-white text-base" id="saveButton">
+                保存
+            </button>
+        </div>
+    </div>
+
+    <!-- 主要内容区域 -->
+    <div class="px-6 py-4 pb-32">
+        <!-- 文字输入区域 -->
+        <div class="relative mb-6">
+            <textarea class="dark-input w-full text-base leading-relaxed resize-none pt-12" 
+                      placeholder="记录今天的打球感受..."
+                      rows="8"
+                      id="recordNote"
+                      style="min-height: 200px;"></textarea>
+            <div class="char-count" id="charCount">0/500</div>
+            
+            <!-- 照片预览区域 -->
+            <div id="photoPreview" class="absolute bottom-4 left-0 flex gap-2 z-10" style="display: none;">
+                <!-- 照片缩略图将在这里动态生成 -->
+            </div>
+            
+            <!-- 输入框内的图标 -->
+            <div id="uploadButtons" class="absolute bottom-4 left-0 flex gap-3 z-10">
+                <button onclick="addPhoto()" class="w-16 h-16 bg-[#3A3A3C] rounded-lg flex items-center justify-center hover:bg-[#48484A] transition-all">
+                    <i class="fas fa-image text-white text-xl"></i>
+                </button>
+                <button onclick="takePhoto()" class="w-16 h-16 bg-[#3A3A3C] rounded-lg flex items-center justify-center hover:bg-[#48484A] transition-all">
+                    <i class="fas fa-camera text-white text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- 练球类型快捷选项 -->
+            <div class="absolute top-4 left-0 flex gap-2">
+                <button onclick="selectPlayType('随便打打')" class="flex-shrink-0 px-2 py-1 bg-[#007AFF] rounded text-white text-xs hover:bg-[#0056CC] transition-all">
+                    随便打打
+                </button>
+                <button onclick="selectPlayType('对拉练习')" class="flex-shrink-0 px-2 py-1 bg-[#3A3A3C] rounded text-textSecondary text-xs hover:bg-[#48484A] transition-all">
+                    对拉练习
+                </button>
+                <button onclick="selectPlayType('教练课')" class="flex-shrink-0 px-2 py-1 bg-[#3A3A3C] rounded text-textSecondary text-xs hover:bg-[#48484A] transition-all">
+                    教练课
+                </button>
+                <button onclick="selectPlayType('正式比赛')" class="flex-shrink-0 px-2 py-1 bg-[#3A3A3C] rounded text-textSecondary text-xs hover:bg-[#48484A] transition-all">
+                    正式比赛
+                </button>
+                <button onclick="selectPlayType('发球机')" class="flex-shrink-0 px-2 py-1 bg-[#3A3A3C] rounded text-textSecondary text-xs hover:bg-[#48484A] transition-all">
+                    发球机
+                </button>
+                <button onclick="selectPlayType('体能训练')" class="flex-shrink-0 px-2 py-1 bg-[#3A3A3C] rounded text-textSecondary text-xs hover:bg-[#48484A] transition-all">
+                    体能训练
+                </button>
+                <button onclick="selectPlayType('自定义')" class="flex-shrink-0 px-2 py-1 bg-[#3A3A3C] rounded text-textSecondary text-xs hover:bg-[#48484A] transition-all">
+                    自定义
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <!-- 比分数据 -->
+            <button onclick="openScoreData()" class="flex items-center justify-between py-3 w-full">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-[#3A3A3C] rounded-lg flex items-center justify-center">
+                        <i class="fas fa-trophy text-white text-sm"></i>
+                    </div>
+                    <span class="text-white text-base">比分数据</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-tennis-green text-xs font-medium" id="scoreIndicator" style="display: none;">已导入</span>
+                    <i class="fas fa-chevron-right text-textSecondary text-sm"></i>
+                </div>
+            </button>
+
+            <!-- 运动数据 -->
+            <button onclick="openSportsData()" class="flex items-center justify-between py-3 w-full">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-[#3A3A3C] rounded-lg flex items-center justify-center">
+                        <i class="fas fa-heartbeat text-white text-sm"></i>
+                    </div>
+                    <span class="text-white text-base">运动数据</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-tennis-green text-xs font-medium" id="sportsIndicator" style="display: none;">已导入</span>
+                    <i class="fas fa-chevron-right text-textSecondary text-sm"></i>
+                </div>
+            </button>
+            
+            <!-- 位置标记 -->
+            <div class="py-3">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-[#3A3A3C] rounded-lg flex items-center justify-center">
+                            <i class="fas fa-map-marker-alt text-white text-sm"></i>
+                        </div>
+                        <span class="text-white text-base">位置标记</span>
+                    </div>
+                    <i class="fas fa-chevron-right text-textSecondary text-sm"></i>
+                </div>
+                
+                <!-- 位置建议列表 -->
+                <div class="flex gap-2 overflow-x-auto pb-2">
+                    <button onclick="selectLocation('亲橙里购物中心')" class="flex-shrink-0 px-3 py-2 bg-[#3A3A3C] rounded-lg text-textSecondary text-sm hover:bg-[#48484A] transition-all">
+                        亲橙里购物中心
+                    </button>
+                    <button onclick="selectLocation('天虹购物中心(杭州店)')" class="flex-shrink-0 px-3 py-2 bg-[#3A3A3C] rounded-lg text-textSecondary text-sm hover:bg-[#48484A] transition-all">
+                        天虹购物中心(杭州店)
+                    </button>
+                    <button onclick="selectLocation('阿里巴巴西溪A区')" class="flex-shrink-0 px-3 py-2 bg-[#3A3A3C] rounded-lg text-textSecondary text-sm hover:bg-[#48484A] transition-all">
+                        阿里巴巴西溪A区
+                    </button>
+                    <button onclick="selectLocation('沐屿新天地')" class="flex-shrink-0 px-3 py-2 bg-[#3A3A3C] rounded-lg text-textSecondary text-sm hover:bg-[#48484A] transition-all">
+                        沐屿新天地
+                    </button>
+                    <button onclick="selectLocation('西湖文化广场')" class="flex-shrink-0 px-3 py-2 bg-[#3A3A3C] rounded-lg text-textSecondary text-sm hover:bg-[#48484A] transition-all">
+                        西湖文化广场
+                    </button>
+                    <button onclick="selectLocation('黄龙体育中心')" class="flex-shrink-0 px-3 py-2 bg-[#3A3A3C] rounded-lg text-textSecondary text-sm hover:bg-[#48484A] transition-all">
+                        黄龙体育中心
+                    </button>
+                </div>
+            </div>
+            
+        </div>
+
+
+    <script>
+        // 全局变量
+        let selectedType = '随便打打';
+        let selectedMood = '开心';
+        let photos = [];
+        let selectedPlayType = '随便打打';
+        let selectedLocation = '';
+        let scoreDataImported = false;
+        let sportsDataImported = false;
+
+        // 打球类型选择功能
+        function selectPlayType(playType) {
+            selectedPlayType = playType;
+            console.log('选择打球类型:', playType);
+            
+            // 更新按钮状态
+            const buttons = document.querySelectorAll('[onclick^="selectPlayType"]');
+            buttons.forEach(button => {
+                if (button.textContent.trim() === playType) {
+                    button.classList.add('bg-[#007AFF]', 'text-white');
+                    button.classList.remove('bg-[#3A3A3C]', 'text-textSecondary');
+                } else {
+                    button.classList.remove('bg-[#007AFF]', 'text-white');
+                    button.classList.add('bg-[#3A3A3C]', 'text-textSecondary');
+                }
+            });
+        }
+
+        // 位置选择功能
+        function selectLocation(location) {
+            selectedLocation = location;
+            console.log('选择位置:', location);
+            
+            // 更新按钮状态
+            const buttons = document.querySelectorAll('[onclick^="selectLocation"]');
+            buttons.forEach(button => {
+                if (button.textContent.trim() === location) {
+                    button.classList.add('bg-[#007AFF]', 'text-white');
+                    button.classList.remove('bg-[#3A3A3C]', 'text-textSecondary');
+                } else {
+                    button.classList.remove('bg-[#007AFF]', 'text-white');
+                    button.classList.add('bg-[#3A3A3C]', 'text-textSecondary');
+                }
+            });
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateCharCount();
+            setupEventListeners();
+            addBlinkingCursor();
+        });
+
+        // 添加闪烁光标
+        function addBlinkingCursor() {
+            const textarea = document.getElementById('recordNote');
+            textarea.classList.add('blinking-cursor');
+            
+            // 当用户开始输入时移除闪烁光标
+            textarea.addEventListener('input', function() {
+                this.classList.remove('blinking-cursor');
+            });
+            
+            // 当输入框失去焦点且为空时重新添加闪烁光标
+            textarea.addEventListener('blur', function() {
+                if (this.value.trim() === '') {
+                    this.classList.add('blinking-cursor');
+                }
+            });
+            
+            // 当输入框获得焦点时移除闪烁光标
+            textarea.addEventListener('focus', function() {
+                this.classList.remove('blinking-cursor');
+            });
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 字符计数
+            document.getElementById('recordNote').addEventListener('input', updateCharCount);
+            
+            // 保存按钮状态更新
+            document.getElementById('recordNote').addEventListener('input', updateSaveButton);
+        }
+
+        // 更新保存按钮状态
+        function updateSaveButton() {
+            const textarea = document.getElementById('recordNote');
+            const saveButton = document.getElementById('saveButton');
+            
+            if (textarea.value.trim() === '') {
+                saveButton.style.color = '#8E8E93';
+                saveButton.style.pointerEvents = 'none';
+            } else {
+                saveButton.style.color = '#007AFF';
+                saveButton.style.pointerEvents = 'auto';
+            }
+        }
+
+        // 添加照片功能
+        function addPhoto() {
+            // 创建文件输入元素
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*';
+            fileInput.multiple = true;
+            fileInput.style.display = 'none';
+            
+            // 添加到页面
+            document.body.appendChild(fileInput);
+            
+            // 触发文件选择
+            fileInput.click();
+            
+            // 监听文件选择
+            fileInput.addEventListener('change', function(e) {
+                const files = Array.from(e.target.files);
+                
+                if (files.length === 0) return;
+                
+                // 检查数量限制
+                if (photos.length + files.length > 9) {
+                    alert('最多只能添加9张照片');
+                    return;
+                }
+                
+                // 处理每个文件
+                files.forEach((file, index) => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const photoData = {
+                            id: Date.now() + index,
+                            file: file,
+                            url: e.target.result,
+                            name: file.name
+                        };
+                        
+                        photos.push(photoData);
+                        updatePhotoDisplay();
+                        
+                        // 显示添加成功提示
+                        showPhotoAddedToast(photoData.name);
+                    };
+                    reader.readAsDataURL(file);
+                });
+                
+                // 清理文件输入
+                document.body.removeChild(fileInput);
+            });
+            
+            // 监听取消选择
+            fileInput.addEventListener('cancel', function() {
+                document.body.removeChild(fileInput);
+            });
+        }
+
+        // 更新照片显示
+        function updatePhotoDisplay() {
+            const photoPreview = document.getElementById('photoPreview');
+            const uploadButtons = document.getElementById('uploadButtons');
+            
+            // 清空现有缩略图
+            photoPreview.innerHTML = '';
+            
+            if (photos.length === 0) {
+                // 没有照片时隐藏预览区域，上传按钮回到原位置
+                photoPreview.style.display = 'none';
+                uploadButtons.style.left = '0px';
+                return;
+            }
+            
+            // 显示预览区域
+            photoPreview.style.display = 'flex';
+            
+            // 计算上传按钮的新位置（照片数量 * 72px + 8px间距）
+            const buttonOffset = photos.length * 72 + 8;
+            uploadButtons.style.left = `${buttonOffset}px`;
+            
+            // 生成缩略图
+            photos.forEach((photo, index) => {
+                const thumbnail = document.createElement('div');
+                thumbnail.className = 'photo-thumbnail';
+                thumbnail.innerHTML = `
+                    <img src="${photo.url}" alt="${photo.name}" onclick="viewPhoto(${photo.id})">
+                    <div class="delete-btn" onclick="deletePhoto(${photo.id})" title="删除照片">
+                        <i class="fas fa-times"></i>
+                    </div>
+                `;
+                photoPreview.appendChild(thumbnail);
+            });
+            
+            console.log('当前照片数量:', photos.length);
+            console.log('照片列表:', photos);
+        }
+
+        // 显示照片添加成功提示
+        function showPhotoAddedToast(photoName) {
+            // 创建提示元素
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-check-circle text-tennis-green"></i>
+                    <span class="text-sm">已添加: ${photoName}</span>
+                </div>
+            `;
+            
+            // 添加到页面
+            document.body.appendChild(toast);
+            
+            // 显示动画
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            // 3秒后自动移除
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.classList.add('hide');
+                setTimeout(() => {
+                    if (document.body.contains(toast)) {
+                        document.body.removeChild(toast);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // 删除照片
+        function deletePhoto(photoId) {
+            const photoIndex = photos.findIndex(photo => photo.id === photoId);
+            if (photoIndex !== -1) {
+                const photoName = photos[photoIndex].name;
+                photos.splice(photoIndex, 1);
+                updatePhotoDisplay();
+                showPhotoDeletedToast(photoName);
+            }
+        }
+
+        // 查看照片（全屏预览）
+        function viewPhoto(photoId) {
+            const photo = photos.find(p => p.id === photoId);
+            if (!photo) return;
+            
+            // 创建全屏照片查看器
+            const viewer = document.createElement('div');
+            viewer.className = 'fixed inset-0 bg-black z-50 flex items-center justify-center';
+            viewer.innerHTML = `
+                <div class="relative w-full h-full flex items-center justify-center p-4">
+                    <img src="${photo.url}" alt="${photo.name}" class="max-w-full max-h-full object-contain">
+                    <button onclick="closePhotoViewer()" class="absolute top-4 right-4 w-10 h-10 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-all">
+                        <i class="fas fa-times text-lg"></i>
+                    </button>
+                    <div class="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-4 py-2 rounded-lg text-sm">
+                        ${photo.name}
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(viewer);
+            
+            // 点击背景关闭
+            viewer.addEventListener('click', function(e) {
+                if (e.target === viewer) {
+                    closePhotoViewer();
+                }
+            });
+        }
+
+        // 关闭照片查看器
+        function closePhotoViewer() {
+            const viewer = document.querySelector('.fixed.inset-0.bg-black.z-50');
+            if (viewer) {
+                document.body.removeChild(viewer);
+            }
+        }
+
+        // 显示照片删除成功提示
+        function showPhotoDeletedToast(photoName) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <i class="fas fa-trash text-red-500"></i>
+                    <span class="text-sm">已删除: ${photoName}</span>
+                </div>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.classList.add('hide');
+                setTimeout(() => {
+                    if (document.body.contains(toast)) {
+                        document.body.removeChild(toast);
+                    }
+                }, 300);
+            }, 2000);
+        }
+
+        // 拍照功能
+        function takePhoto() {
+            // 模拟拍照功能
+            console.log('打开相机拍照');
+            alert('打开相机拍照');
+        }
+
+        // 打开比分数据
+        function openScoreData() {
+            console.log('打开比分数据页面');
+            
+            // 模拟导入数据
+            setTimeout(() => {
+                scoreDataImported = true;
+                updateScoreStatus();
+                alert('比分数据导入成功！');
+            }, 1000);
+        }
+
+        // 打开运动数据
+        function openSportsData() {
+            console.log('打开运动数据页面');
+            
+            // 模拟导入数据
+            setTimeout(() => {
+                sportsDataImported = true;
+                updateSportsStatus();
+                alert('运动数据导入成功！');
+            }, 1000);
+        }
+
+        // 更新比分数据状态
+        function updateScoreStatus() {
+            const indicatorElement = document.getElementById('scoreIndicator');
+            
+            if (scoreDataImported) {
+                indicatorElement.style.display = 'inline';
+            } else {
+                indicatorElement.style.display = 'none';
+            }
+        }
+
+        // 更新运动数据状态
+        function updateSportsStatus() {
+            const indicatorElement = document.getElementById('sportsIndicator');
+            
+            if (sportsDataImported) {
+                indicatorElement.style.display = 'inline';
+            } else {
+                indicatorElement.style.display = 'none';
+            }
+        }
+
+        // 更新字符计数
+        function updateCharCount() {
+            const textarea = document.getElementById('recordNote');
+            const charCount = document.getElementById('charCount');
+            const count = textarea.value.length;
+            charCount.textContent = `${count}/500`;
+            
+            if (count > 500) {
+                charCount.classList.add('text-red-500');
+            } else {
+                charCount.classList.remove('text-red-500');
+            }
+        }
+
+        // 打开运动数据
+        function openSportsData() {
+            console.log('打开运动数据页面');
+            alert('跳转到运动数据页面');
+        }
+
+
+        // 保存记录
+        function saveRecord() {
+            const recordData = {
+                note: document.getElementById('recordNote').value,
+                photos: photos.map(photo => ({
+                    id: photo.id,
+                    name: photo.name,
+                    url: photo.url
+                })),
+                playType: selectedPlayType,
+                location: selectedLocation,
+                scoreDataImported: scoreDataImported,
+                sportsDataImported: sportsDataImported,
+                date: new Date().toISOString()
+            };
+            
+            console.log('保存记录:', recordData);
+            alert(`记录保存成功！包含 ${photos.length} 张照片`);
+            
+            // 这里可以发送到服务器或保存到本地存储
+            // 然后跳转到记录列表页面
+            // window.location.href = 'note-list.html';
+        }
+    </script>
+</body>
+</html>

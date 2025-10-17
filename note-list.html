@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打球记录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#007AFF',
+                        textSecondary: '#8E8E93',
+                        darkBg: '#1C1C1E',
+                        darkCard: '#2C2C2E',
+                        darkInput: '#3A3A3C',
+                        tennis: {
+                            green: '#39B54A',
+                            orange: '#FF6B35',
+                            blue: '#4A90E2'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['SF Pro Display', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* 卡片阴影 - 遵循设计规范 */
+        .card-shadow {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+        }
+        
+        /* 过渡动画 */
+        .card-hover {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
+        
+        .card-hover:active {
+            transform: scale(0.98);
+        }
+        
+        /* 多场比赛记录容器 */
+        .matches-container {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .matches-scroll {
+            display: flex;
+            gap: 12px;
+            transition: transform 0.3s ease;
+            padding-right: 16px;
+        }
+        
+        .match-record {
+            min-width: calc(100% - 16px);
+            flex-shrink: 0;
+        }
+        
+        .match-indicators {
+            position: absolute;
+            bottom: 8px;
+            right: 16px;
+            display: flex;
+            gap: 4px;
+        }
+        
+        .match-indicator {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .match-indicator.active {
+            background: rgba(255, 255, 255, 0.8);
+            transform: scale(1.2);
+        }
+        
+        .match-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .matches-container:hover .match-arrow {
+            opacity: 1;
+        }
+        
+        .match-arrow-left {
+            left: 8px;
+        }
+        
+        .match-arrow-right {
+            right: 8px;
+        }
+        .media-container {
+            position: relative;
+            margin: 8px -12px 16px -12px;
+            padding: 0 12px;
+            max-width: 100%;
+        }
+        
+        .media-grid {
+            display: grid;
+            gap: 4px;
+            overflow: hidden;
+            width: 100%;
+            max-width: 100%;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 375px) {
+            .media-container {
+                margin: 0 -8px 16px -8px;
+                padding: 0 8px;
+            }
+        }
+        
+        @media (min-width: 414px) {
+            .media-container {
+                margin: 0 -16px 16px -16px;
+                padding: 0 16px;
+            }
+        }
+        
+        /* 1张图片 - 9:16比例，自由排版，缩小50%，左对齐 */
+        .media-grid.single {
+            grid-template-columns: 1fr;
+            grid-template-rows: 1fr;
+            aspect-ratio: 9/16;
+            width: 50%;
+            margin: 0;
+        }
+        
+        /* 单图容器恢复自由尺寸 */
+        .media-grid.single .media-item {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* 单图容器特殊边距处理，避免与分割线重叠 */
+        .media-container:has(.media-grid.single) {
+            margin: 0 -16px 0 -16px;
+            padding: 0 16px;
+        }
+        
+        /* 2张图片 - 与9图相同尺寸 */
+        .media-grid.double {
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            aspect-ratio: 3/3;
+        }
+        
+        /* 3张图片 - 3:1比例，只占用一行 */
+        .media-grid.triple {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr;
+            aspect-ratio: 3/1;
+        }
+        
+        /* 4张图片 - 与9图相同尺寸 */
+        .media-grid.quad {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            aspect-ratio: 3/3;
+        }
+        
+        /* 5-6张图片 - 3:2比例，占用两行 */
+        .media-grid.penta {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            aspect-ratio: 3/2;
+        }
+        
+        /* 7-9张图片 - 3:3比例 */
+        .media-grid.nine {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            aspect-ratio: 3/3;
+        }
+        
+        /* 超过9张图片时，最多显示8张+更多提示 - 3:3比例 */
+        .media-grid.more {
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            aspect-ratio: 3/3;
+        }
+        
+        .media-item {
+            position: relative;
+            overflow: hidden;
+            background: #2C2C2E;
+        }
+        
+        .media-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .media-item .match-record {
+            height: 100%;
+            background: linear-gradient(135deg, #2C2C2E 0%, #3A3A3C 100%);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* 多条比赛记录时的滚动效果 */
+        .match-records-scroll {
+            display: flex;
+            height: 100%;
+            transition: transform 0.3s ease;
+        }
+        
+        .match-record-item {
+            min-width: 100%;
+            height: 100%;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        /* 比赛记录指示器 */
+        .match-indicators {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            display: flex;
+            gap: 4px;
+        }
+        
+        .match-indicator {
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .match-indicator.active {
+            background: rgba(255, 255, 255, 0.9);
+            transform: scale(1.2);
+        }
+        
+        /* 更多图片提示 */
+        .media-item.more {
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        
+        /* 日期列设计 */
+        .date-column {
+            width: 35px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-right: 8px;
+        }
+        
+        .date-day {
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            line-height: 1;
+        }
+        
+        .date-month {
+            font-size: 12px;
+            color: #8E8E93;
+            line-height: 1;
+            margin-top: 2px;
+        }
+        
+        .date-year {
+            font-size: 10px;
+            color: #8E8E93;
+            line-height: 1;
+            margin-top: 1px;
+        }
+        
+        .record-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .record-item {
+            display: flex;
+            border-bottom: 2px solid #48484A;
+            padding: 20px 0 24px 0;
+        }
+        
+        .record-item:last-child {
+            border-bottom: none;
+        }
+        
+    </style>
+</head>
+<body class="bg-darkBg">
+    <!-- 顶部导航栏 -->
+    <div class="bg-[#1C1C1E] border-b border-[#48484A] px-6 py-2 sticky top-0 z-10 backdrop-blur-xl bg-opacity-95">
+        <div class="flex items-center justify-between h-12">
+            <!-- 返回按钮 -->
+            <button onclick="history.back()" class="w-8 h-8 flex items-center justify-center">
+                <i class="fas fa-chevron-left text-white text-lg"></i>
+            </button>
+            
+            <!-- 页面标题 -->
+            <h1 class="text-lg font-bold text-white">打球记录</h1>
+            
+            <!-- 占位元素 -->
+            <div class="w-8 h-8"></div>
+        </div>
+    </div>
+
+    <!-- 记录列表 -->
+    <div class="px-6 py-3 pb-20">
+        <!-- 记录1: 5张图片 + 比赛记录 + 运动数据 (最新) -->
+        <div class="record-item">
+            <div class="date-column">
+                <div class="date-day">11</div>
+                <div class="date-month">10月</div>
+            </div>
+            <div class="record-content">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-bold text-white">教练课</span>
+                    </div>
+                    <!-- 更多操作按钮 -->
+                    <button onclick="showRecordActions(1)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#3A3A3C] transition-all">
+                        <i class="fas fa-ellipsis-h text-textSecondary text-lg"></i>
+                    </button>
+                </div>
+            <p class="text-base text-textSecondary mb-4 leading-relaxed">
+                今天练习了正手击球，感觉比上次进步了不少！教练说我的步伐调整得更好了。
+            </p>
+            
+            <div class="flex items-center justify-between mb-4">
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">142 <span class="text-sm font-normal text-textSecondary">bpm</span></div>
+                    <div class="text-textSecondary text-xs mt-1">平均心率</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">90 <span class="text-sm font-normal text-textSecondary">分钟</span></div>
+                    <div class="text-textSecondary text-xs mt-1">打球时长</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">485 <span class="text-sm font-normal text-textSecondary">kcal</span></div>
+                    <div class="text-textSecondary text-xs mt-1">动态千卡</div>
+                </div>
+            </div>
+            <div class="media-container">
+                <div class="media-grid penta">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800&h=600&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800&h=600&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 场地信息 -->
+            <div class="flex items-center gap-1 text-textSecondary text-xs mb-2">
+                <i class="fas fa-map-marker-alt text-xs"></i>
+                <span>国际体育馆</span>
+            </div>
+            </div>
+        </div>
+
+        <!-- 记录2: 3张图片 + 比赛记录 + 运动数据 -->
+        <div class="record-item">
+            <div class="date-column">
+                <div class="date-day">9</div>
+                <div class="date-month">10月</div>
+            </div>
+            <div class="record-content">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-bold text-white">对拉</span>
+                    </div>
+                    <!-- 更多操作按钮 -->
+                    <button onclick="showRecordActions(2)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#3A3A3C] transition-all">
+                        <i class="fas fa-ellipsis-h text-textSecondary text-lg"></i>
+                    </button>
+                </div>
+            <p class="text-base text-textSecondary mb-4 leading-relaxed">
+                和朋友对拉练习，发现反手还需要加强，特别是在快速移动中的反手回球。
+            </p>
+            
+            <!-- 多场比赛记录容器 -->
+            <div class="matches-container mb-4">
+                <div class="matches-scroll" id="matchesScroll2">
+                    <!-- 比赛1 -->
+                    <div class="match-record">
+                        <div class="p-2 border border-[#48484A]">
+                            <div class="mb-1">
+                                <h4 class="text-sm font-bold text-white">友谊赛</h4>
+                            </div>
+                            <div class="flex items-center justify-between mb-1 pb-1 border-b border-[#3A3A3C]">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-white font-medium text-xs">张小明</span>
+                                    <span class="bg-tennis-green/20 text-tennis-green px-1.5 py-0.5 rounded text-xs font-medium">获胜</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="text-center">
+                                        <div class="text-tennis-green font-bold text-sm">6</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-tennis-green font-bold text-sm">6</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-white font-medium text-xs">李强</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="text-center">
+                                        <div class="text-white font-bold text-sm">4</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-white font-bold text-sm">2</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 比赛2 -->
+                    <div class="match-record">
+                        <div class="p-2 border border-[#48484A]">
+                            <div class="mb-1">
+                                <h4 class="text-sm font-bold text-white">Tennis123 3.0 决赛</h4>
+                            </div>
+                            <div class="flex items-center justify-between mb-1 pb-1 border-b border-[#3A3A3C]">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-white font-medium text-xs">流浪的猫</span>
+                                    <span class="bg-tennis-green/20 text-tennis-green px-1.5 py-0.5 rounded text-xs font-medium">获胜</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="text-center">
+                                        <div class="text-tennis-green font-bold text-sm">7</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-tennis-green font-bold text-sm">6</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-tennis-green font-bold text-sm">7</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-white font-medium text-xs">MiaLooking</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="text-center">
+                                        <div class="text-white font-bold text-sm">4</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-white font-bold text-sm">6</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-white font-bold text-sm">12</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 比赛3 -->
+                    <div class="match-record">
+                        <div class="p-2 border border-[#48484A]">
+                            <div class="mb-1">
+                                <h4 class="text-sm font-bold text-white">教练课练习赛</h4>
+                            </div>
+                            <div class="flex items-center justify-between mb-1 pb-1 border-b border-[#3A3A3C]">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-white font-medium text-xs">流浪的猫</span>
+                                    <span class="bg-tennis-orange/20 text-tennis-orange px-1.5 py-0.5 rounded text-xs font-medium">失利</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="text-center">
+                                        <div class="text-white font-bold text-sm">3</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-white font-bold text-sm">6</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-white font-medium text-xs">教练</span>
+                                <div class="flex items-center gap-2">
+                                    <div class="text-center">
+                                        <div class="text-tennis-green font-bold text-sm">6</div>
+                                    </div>
+                                    <div class="text-center">
+                                        <div class="text-tennis-green font-bold text-sm">3</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 导航指示器 -->
+                <div class="match-indicators">
+                    <div class="match-indicator active" data-index="0"></div>
+                    <div class="match-indicator" data-index="1"></div>
+                    <div class="match-indicator" data-index="2"></div>
+                </div>
+                
+                <!-- 导航箭头 -->
+                <button class="match-arrow match-arrow-left" onclick="scrollMatches2(-1)">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="match-arrow match-arrow-right" onclick="scrollMatches2(1)">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-between mb-4">
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">128 <span class="text-sm font-normal text-textSecondary">bpm</span></div>
+                    <div class="text-textSecondary text-xs mt-1">平均心率</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">60 <span class="text-sm font-normal text-textSecondary">分钟</span></div>
+                    <div class="text-textSecondary text-xs mt-1">打球时长</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">320 <span class="text-sm font-normal text-textSecondary">kcal</span></div>
+                    <div class="text-textSecondary text-xs mt-1">动态千卡</div>
+                </div>
+            </div>
+            <div class="media-container">
+                <div class="media-grid triple">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800&h=600&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?w=800&h=600&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 场地信息 -->
+            <div class="flex items-center gap-1 text-textSecondary text-xs mb-2">
+                <i class="fas fa-map-marker-alt text-xs"></i>
+                <span>市体育中心</span>
+            </div>
+            </div>
+        </div>
+
+
+        <!-- 记录3: 1张图片 (最早) -->
+        <div class="record-item">
+            <div class="date-column">
+                <div class="date-day">8</div>
+                <div class="date-month">10月</div>
+            </div>
+            <div class="record-content">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-bold text-white">发球机</span>
+                    </div>
+                    <!-- 更多操作按钮 -->
+                    <button onclick="showRecordActions(3)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#3A3A3C] transition-all">
+                        <i class="fas fa-ellipsis-h text-textSecondary text-lg"></i>
+                    </button>
+                </div>
+            <p class="text-base text-textSecondary mb-4 leading-relaxed">
+                今天突然找到了发球的感觉，原来关键在于抛球的位置和手腕的发力时机！
+            </p>
+            <div class="media-container">
+                <div class="media-grid single">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 场地信息 -->
+            <div class="flex items-center gap-1 text-textSecondary text-xs mb-2">
+                <i class="fas fa-map-marker-alt text-xs"></i>
+                <span>训练基地</span>
+            </div>
+            </div>
+        </div>
+
+        <!-- 记录4: 9张图片 + 运动数据 -->
+        <div class="record-item">
+            <div class="date-column">
+                <div class="date-day">2</div>
+                <div class="date-month">10月</div>
+            </div>
+            <div class="record-content">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-bold text-white">训练营</span>
+                    </div>
+                    <!-- 更多操作按钮 -->
+                    <button onclick="showRecordActions(4)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#3A3A3C] transition-all">
+                        <i class="fas fa-ellipsis-h text-textSecondary text-lg"></i>
+                    </button>
+                </div>
+            <p class="text-base text-textSecondary mb-4 leading-relaxed">
+                参加了一周的网球训练营，拍摄了很多精彩瞬间，技术提升很大！
+            </p>
+            <div class="flex items-center justify-between mb-4">
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">155 <span class="text-sm font-normal text-textSecondary">bpm</span></div>
+                    <div class="text-textSecondary text-xs mt-1">平均心率</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">420 <span class="text-sm font-normal text-textSecondary">分钟</span></div>
+                    <div class="text-textSecondary text-xs mt-1">打球时长</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-white text-base font-semibold">1200 <span class="text-sm font-normal text-textSecondary">kcal</span></div>
+                    <div class="text-textSecondary text-xs mt-1">动态千卡</div>
+                </div>
+            </div>
+            <div class="media-container">
+                <div class="media-grid nine">
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片1">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800&h=600&fit=crop" 
+                             alt="网球照片2">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片3">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800&h=600&fit=crop" 
+                             alt="网球照片4">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片5">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800&h=600&fit=crop" 
+                             alt="网球照片6">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片7">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?w=800&h=600&fit=crop" 
+                             alt="网球照片8">
+                    </div>
+                    <div class="media-item">
+                        <img src="https://images.unsplash.com/photo-1554068865-24cecd4e34b8?w=800&h=600&fit=crop" 
+                             alt="网球照片9">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 场地信息 -->
+            <div class="flex items-center gap-1 text-textSecondary text-xs mb-2">
+                <i class="fas fa-map-marker-alt text-xs"></i>
+                <span>训练营基地</span>
+            </div>
+            </div>
+        </div>
+
+        <!-- 记录5：去年记录示例 -->
+        <div class="record-item">
+            <div class="date-column">
+                <div class="date-day">15</div>
+                <div class="date-month">12月</div>
+                <div class="date-year">2023</div>
+            </div>
+            <div class="record-content">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-bold text-white">正式比赛</span>
+                    </div>
+                    <!-- 更多操作按钮 -->
+                    <button onclick="showRecordActions(5)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#3A3A3C] transition-all">
+                        <i class="fas fa-ellipsis-h text-textSecondary text-lg"></i>
+                    </button>
+                </div>
+                <p class="text-base text-textSecondary mb-4 leading-relaxed">
+                    去年的最后一场比赛，虽然输了但学到了很多。新的一年要继续努力！
+                </p>
+                <!-- 比赛记录卡 -->
+                <div class="p-2 mb-2 border border-[#48484A]">
+                    <div class="mb-1">
+                        <h4 class="text-sm font-bold text-white">年终总决赛</h4>
+                    </div>
+                    <div class="flex items-center justify-between mb-1 pb-1 border-b border-[#3A3A3C]">
+                        <div class="flex items-center gap-2">
+                            <span class="text-white font-medium text-xs">流浪的猫</span>
+                            <span class="bg-tennis-orange/20 text-tennis-orange px-1.5 py-0.5 rounded text-xs font-medium">失利</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="text-center">
+                                <div class="text-white font-bold text-sm">4</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-white font-bold text-sm">2</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-white font-medium text-xs">TennisPro</span>
+                        <div class="flex items-center gap-2">
+                            <div class="text-center">
+                                <div class="text-tennis-green font-bold text-sm">6</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="text-tennis-green font-bold text-sm">6</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">168 <span class="text-sm font-normal text-textSecondary">bpm</span></div>
+                        <div class="text-textSecondary text-xs mt-1">平均心率</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">120 <span class="text-sm font-normal text-textSecondary">分钟</span></div>
+                        <div class="text-textSecondary text-xs mt-1">打球时长</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">650 <span class="text-sm font-normal text-textSecondary">kcal</span></div>
+                        <div class="text-textSecondary text-xs mt-1">动态千卡</div>
+                    </div>
+                </div>
+                
+                <!-- 场地信息 -->
+                <div class="flex items-center gap-1 text-textSecondary text-xs mb-2">
+                    <i class="fas fa-map-marker-alt text-xs"></i>
+                    <span>网球中心</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 记录6：一天内多场比赛记录示例 -->
+        <div class="record-item">
+            <div class="date-column">
+                <div class="date-day">28</div>
+                <div class="date-month">9月</div>
+            </div>
+            <div class="record-content">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg font-bold text-white">比赛日</span>
+                    </div>
+                    <!-- 更多操作按钮 -->
+                    <button onclick="showRecordActions(6)" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#3A3A3C] transition-all">
+                        <i class="fas fa-ellipsis-h text-textSecondary text-lg"></i>
+                    </button>
+                </div>
+                <p class="text-base text-textSecondary mb-4 leading-relaxed">
+                    今天参加了三场比赛，从早到晚，虽然很累但收获满满！
+                </p>
+                
+                <!-- 多场比赛记录容器 -->
+                <div class="matches-container mb-4">
+                    <div class="matches-scroll" id="matchesScroll">
+                        <!-- 比赛1 -->
+                        <div class="match-record">
+                            <div class="p-2 border border-[#48484A]">
+                                <div class="mb-1">
+                                    <h4 class="text-sm font-bold text-white">晨练友谊赛</h4>
+                                </div>
+                                <div class="flex items-center justify-between mb-1 pb-1 border-b border-[#3A3A3C]">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-white font-medium text-xs">流浪的猫</span>
+                                        <span class="bg-tennis-green/20 text-tennis-green px-1.5 py-0.5 rounded text-xs font-medium">获胜</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-center">
+                                            <div class="text-tennis-green font-bold text-sm">6</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <div class="text-tennis-green font-bold text-sm">4</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-white font-medium text-xs">晨练伙伴</span>
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-center">
+                                            <div class="text-white font-bold text-sm">4</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <div class="text-white font-bold text-sm">6</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 比赛2 -->
+                        <div class="match-record">
+                            <div class="p-2 border border-[#48484A]">
+                                <div class="mb-1">
+                                    <h4 class="text-sm font-bold text-white">午间训练赛</h4>
+                                </div>
+                                <div class="flex items-center justify-between mb-1 pb-1 border-b border-[#3A3A3C]">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-white font-medium text-xs">流浪的猫</span>
+                                        <span class="bg-tennis-orange/20 text-tennis-orange px-1.5 py-0.5 rounded text-xs font-medium">失利</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-center">
+                                            <div class="text-white font-bold text-sm">3</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <div class="text-white font-bold text-sm">6</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-white font-medium text-xs">训练对手</span>
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-center">
+                                            <div class="text-tennis-green font-bold text-sm">6</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <div class="text-tennis-green font-bold text-sm">3</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 比赛3 -->
+                        <div class="match-record">
+                            <div class="p-2 border border-[#48484A]">
+                                <div class="mb-1">
+                                    <h4 class="text-sm font-bold text-white">晚间挑战赛</h4>
+                                </div>
+                                <div class="flex items-center justify-between mb-1 pb-1 border-b border-[#3A3A3C]">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-white font-medium text-xs">流浪的猫</span>
+                                        <span class="bg-tennis-green/20 text-tennis-green px-1.5 py-0.5 rounded text-xs font-medium">获胜</span>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-center">
+                                            <div class="text-tennis-green font-bold text-sm">7</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <div class="text-tennis-green font-bold text-sm">5</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-white font-medium text-xs">挑战者</span>
+                                    <div class="flex items-center gap-2">
+                                        <div class="text-center">
+                                            <div class="text-white font-bold text-sm">5</div>
+                                        </div>
+                                        <div class="text-center">
+                                            <div class="text-white font-bold text-sm">7</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 导航指示器 -->
+                    <div class="match-indicators">
+                        <div class="match-indicator active" data-index="0"></div>
+                        <div class="match-indicator" data-index="1"></div>
+                        <div class="match-indicator" data-index="2"></div>
+                    </div>
+                    
+                    <!-- 导航箭头 -->
+                    <button class="match-arrow match-arrow-left" onclick="scrollMatches(-1)">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="match-arrow match-arrow-right" onclick="scrollMatches(1)">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">145 <span class="text-sm font-normal text-textSecondary">bpm</span></div>
+                        <div class="text-textSecondary text-xs mt-1">平均心率</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">180 <span class="text-sm font-normal text-textSecondary">分钟</span></div>
+                        <div class="text-textSecondary text-xs mt-1">打球时长</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-white text-base font-semibold">850 <span class="text-sm font-normal text-textSecondary">kcal</span></div>
+                        <div class="text-textSecondary text-xs mt-1">动态千卡</div>
+                    </div>
+                </div>
+                
+                <!-- 场地信息 -->
+                <div class="flex items-center gap-1 text-textSecondary text-xs mb-2">
+                    <i class="fas fa-map-marker-alt text-xs"></i>
+                    <span>社区网球场 · 训练基地 · 网球俱乐部</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 空状态提示 -->
+        <div class="text-center py-16 hidden" id="emptyState">
+            <i class="fas fa-tennis-ball text-6xl text-[#48484A] mb-4"></i>
+            <p class="text-textSecondary text-lg mb-2">暂无打球记录</p>
+            <p class="text-textSecondary text-sm mb-6">开始记录你的网球时光</p>
+            <button onclick="window.location.href='add-note.html'" 
+                    class="px-8 py-3 rounded-md bg-primary text-white font-medium text-base shadow-md hover:shadow-lg active:scale-95 transition-all">
+                <i class="fas fa-plus mr-2"></i>添加记录
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 记录6的横滑功能
+        let currentMatchIndex = 0;
+        const totalMatches = 3;
+        
+        function scrollMatches(direction) {
+            const scrollContainer = document.getElementById('matchesScroll');
+            const matchWidth = scrollContainer.offsetWidth;
+            
+            currentMatchIndex += direction;
+            
+            // 边界检查
+            if (currentMatchIndex < 0) {
+                currentMatchIndex = 0;
+            } else if (currentMatchIndex >= totalMatches) {
+                currentMatchIndex = totalMatches - 1;
+            }
+            
+            // 滚动到指定位置
+            const translateX = -currentMatchIndex * (matchWidth - 16); // 16px是右侧露出的部分
+            scrollContainer.style.transform = `translateX(${translateX}px)`;
+            
+            // 更新指示器
+            updateMatchIndicators();
+        }
+        
+        // 记录1的横滑功能
+        let currentMatchIndex1 = 0;
+        const totalMatches1 = 2;
+        
+        function scrollMatches1(direction) {
+            const scrollContainer = document.getElementById('matchesScroll1');
+            const matchWidth = scrollContainer.offsetWidth;
+            
+            currentMatchIndex1 += direction;
+            
+            // 边界检查
+            if (currentMatchIndex1 < 0) {
+                currentMatchIndex1 = 0;
+            } else if (currentMatchIndex1 >= totalMatches1) {
+                currentMatchIndex1 = totalMatches1 - 1;
+            }
+            
+            // 滚动到指定位置
+            const translateX = -currentMatchIndex1 * (matchWidth - 16); // 16px是右侧露出的部分
+            scrollContainer.style.transform = `translateX(${translateX}px)`;
+            
+            // 更新指示器
+            updateMatchIndicators1();
+        }
+        
+        function updateMatchIndicators() {
+            const indicators = document.querySelectorAll('.match-indicators:last-of-type .match-indicator');
+            indicators.forEach((indicator, index) => {
+                if (index === currentMatchIndex) {
+                    indicator.classList.add('active');
+                } else {
+                    indicator.classList.remove('active');
+                }
+            });
+        }
+        
+        function updateMatchIndicators1() {
+            const indicators = document.querySelectorAll('.match-indicators:first-of-type .match-indicator');
+            indicators.forEach((indicator, index) => {
+                if (index === currentMatchIndex1) {
+                    indicator.classList.add('active');
+                } else {
+                    indicator.classList.remove('active');
+                }
+            });
+        }
+        
+        function filterRecords() {
+            // 模拟筛选功能
+            console.log('打开筛选面板');
+        }
+        
+        // 显示记录操作菜单
+        function showRecordActions(recordId) {
+            // 创建操作菜单
+            const actionMenu = document.createElement('div');
+            actionMenu.className = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end';
+            actionMenu.innerHTML = `
+                <div class="bg-[#2C2C2E] rounded-t-3xl w-full p-6 pb-8 transform transition-transform duration-300">
+                    <div class="w-12 h-1 bg-[#48484A] rounded-full mx-auto mb-6"></div>
+                    
+                    <h3 class="text-xl font-bold text-white mb-6">记录操作</h3>
+                    
+                    <div class="space-y-4 mb-6">
+                        <button onclick="editRecord(${recordId})" class="w-full py-4 px-6 bg-[#3A3A3C] rounded-xl text-white text-base font-medium hover:bg-[#48484A] transition-all">
+                            <i class="fas fa-edit mr-3"></i>编辑记录
+                        </button>
+                        <button onclick="shareRecord(${recordId})" class="w-full py-4 px-6 bg-[#3A3A3C] rounded-xl text-white text-base font-medium hover:bg-[#48484A] transition-all">
+                            <i class="fas fa-share mr-3"></i>分享记录
+                        </button>
+                        <button onclick="duplicateRecord(${recordId})" class="w-full py-4 px-6 bg-[#3A3A3C] rounded-xl text-white text-base font-medium hover:bg-[#48484A] transition-all">
+                            <i class="fas fa-copy mr-3"></i>复制记录
+                        </button>
+                    </div>
+                    
+                    <button onclick="deleteRecord(${recordId})" class="w-full py-4 bg-[#FF3B30] rounded-xl text-white text-base font-medium hover:bg-[#FF2D55] transition-all">
+                        <i class="fas fa-trash mr-3"></i>删除记录
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(actionMenu);
+            
+            // 点击遮罩层关闭菜单
+            actionMenu.addEventListener('click', function(e) {
+                if (e.target === actionMenu) {
+                    closeActionMenu();
+                }
+            });
+        }
+        
+        // 关闭操作菜单
+        function closeActionMenu() {
+            const actionMenu = document.querySelector('.fixed.inset-0.bg-black\\/60');
+            if (actionMenu) {
+                actionMenu.remove();
+            }
+        }
+        
+        // 编辑记录
+        function editRecord(recordId) {
+            closeActionMenu();
+            // 这里可以跳转到编辑页面或打开编辑模态框
+            console.log('编辑记录:', recordId);
+            alert(`编辑记录 ${recordId}`);
+        }
+        
+        // 分享记录
+        function shareRecord(recordId) {
+            closeActionMenu();
+            console.log('分享记录:', recordId);
+            alert(`分享记录 ${recordId}`);
+        }
+        
+        // 复制记录
+        function duplicateRecord(recordId) {
+            closeActionMenu();
+            console.log('复制记录:', recordId);
+            alert(`复制记录 ${recordId}`);
+        }
+        
+        // 删除记录
+        function deleteRecord(recordId) {
+            closeActionMenu();
+            if (confirm('确定要删除这条记录吗？')) {
+                console.log('删除记录:', recordId);
+                alert(`删除记录 ${recordId}`);
+            }
+        }
+        
+        // 初始化
+        // 记录2的横滑功能
+        let currentMatchIndex2 = 0;
+        const totalMatches2 = 3;
+        
+        function scrollMatches2(direction) {
+            const scrollContainer = document.getElementById('matchesScroll2');
+            const matchWidth = scrollContainer.offsetWidth;
+            
+            currentMatchIndex2 += direction;
+            
+            // 边界检查
+            if (currentMatchIndex2 < 0) {
+                currentMatchIndex2 = 0;
+            } else if (currentMatchIndex2 >= totalMatches2) {
+                currentMatchIndex2 = totalMatches2 - 1;
+            }
+            
+            // 滚动到指定位置
+            const translateX = -currentMatchIndex2 * (matchWidth - 16); // 16px是右侧露出的部分
+            scrollContainer.style.transform = `translateX(${translateX}px)`;
+            
+            // 更新指示器
+            updateMatchIndicators2();
+        }
+        
+        function updateMatchIndicators2() {
+            const indicators = document.querySelectorAll('.match-indicators:nth-of-type(2) .match-indicator');
+            indicators.forEach((indicator, index) => {
+                if (index === currentMatchIndex2) {
+                    indicator.classList.add('active');
+                } else {
+                    indicator.classList.remove('active');
+                }
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            updateMatchIndicators();
+            updateMatchIndicators2();
+        });
+    </script>
+</body>
+</html>
+
+
