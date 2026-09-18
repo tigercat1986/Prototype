@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>团体赛计分榜</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<script>
+tailwind.config={theme:{extend:{colors:{primary:'#007AFF',textSecondary:'#8E8E93',darkBg:'#1C1C1E',darkCard:'#2C2C2E',darkInput:'#3A3A3C',darkLine:'#48484A',lime:'#CDF04A',tennis:{green:'#39B54A',orange:'#FF6B35',blue:'#4A90E2'}},fontFamily:{sans:['SF Pro Display','-apple-system','sans-serif']}}}}
+</script>
+<style>
+  *{-webkit-tap-highlight-color:transparent}
+  body{font-family:'SF Pro Display',-apple-system,sans-serif;-webkit-font-smoothing:antialiased;background:#1C1C1E;color:#fff}
+  .card{background:#2C2C2E;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .hint{font-size:12px;color:#8E8E93}
+  .t1{color:#5AA9FF}.t2{color:#FF9F45}.t3{color:#4ED07A}.t4{color:#B98CFF}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  th,td{padding:9px 0;text-align:center;font-size:13px}
+  th{font-size:11px;color:#8E8E93;font-weight:500}
+  tbody tr+tr td{border-top:1px solid #38383A}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:#2C2C2E;border-radius:24px 24px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.5);transform:translateY(100%);transition:transform .32s cubic-bezier(.32,.72,0,1);z-index:60;max-height:86%;overflow-y:auto}
+  .sheet.on{transform:translateY(0)}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:50}
+  .mask.on{opacity:1;pointer-events:auto}
+  .tab{flex:1;text-align:center;padding:9px 0;border-radius:9px;font-size:14px;color:#8E8E93;transition:.2s}
+  .tab.on{background:#3A3A3C;color:#fff;font-weight:600}
+  ::-webkit-scrollbar{display:none}
+</style>
+</head>
+<body class="w-[390px] mx-auto pb-28">
+
+<div class="flex items-center justify-between px-6 pt-3 pb-1 text-[15px] font-semibold">
+  <span>12:32</span>
+  <div class="flex items-center gap-1.5 text-[13px]"><i class="fas fa-signal"></i><i class="fas fa-wifi"></i><i class="fas fa-battery-full"></i></div>
+</div>
+
+<div class="flex items-center justify-between px-4 h-11 sticky top-0 z-40 bg-darkBg/90 backdrop-blur-xl">
+  <i class="fas fa-chevron-left text-lg text-white/90"></i>
+  <div class="text-[17px] font-semibold">第三届 白云神仙杯</div>
+  <i class="fas fa-share-nodes text-[17px] text-primary"></i>
+</div>
+
+<div class="px-4 pt-3">
+  <div class="flex bg-[#232325] rounded-xl p-1 mb-4">
+    <div class="tab on">计分榜</div><div class="tab">对阵</div><div class="tab">我的队</div>
+  </div>
+
+  <!-- 冠军 -->
+  <div class="card p-4 mb-4" style="background:linear-gradient(135deg,#2f3a25,#2C2C2E 70%)">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-full bg-lime/20 flex items-center justify-center"><i class="fas fa-trophy text-lime text-xl"></i></div>
+      <div class="flex-1">
+        <div class="text-[18px] font-semibold t3">第三队 夺冠</div>
+        <div class="hint mt-0.5">9 胜盘 · 42 胜局 · 3 场对阵全胜</div>
+      </div>
+      <button class="px-3 py-2 rounded-lg bg-[#3A3A3C] text-[13px]">生成战报</button>
+    </div>
+  </div>
+
+  <!-- 进度 -->
+  <div class="card p-4 mb-4">
+    <div class="flex items-center justify-between mb-2">
+      <span class="text-[15px] font-semibold">赛况</span>
+      <span class="hint">24 / 24 盘已完成</span>
+    </div>
+    <div class="h-1.5 rounded-full bg-[#3A3A3C] overflow-hidden"><div class="h-full bg-tennis-green" style="width:100%"></div></div>
+  </div>
+
+  <!-- 计分榜（对应 Excel 计分表） -->
+  <div class="card p-4 mb-4">
+    <div class="flex items-center justify-between mb-1">
+      <div class="text-[16px] font-semibold">胜盘榜</div>
+      <button onclick="toggleCols()" id="colBtn" class="text-[13px] text-primary">展开分项</button>
+    </div>
+    <div class="hint mb-3">排名规则：胜盘数 <i class="fas fa-angle-right text-[9px] mx-0.5"></i> 胜局数</div>
+    <div class="overflow-x-auto -mx-1 px-1">
+      <table id="tbl"></table>
+    </div>
+  </div>
+
+  <!-- 对阵结果 -->
+  <div class="text-[16px] font-semibold mb-3 px-1">对阵结果</div>
+  <div id="ties" class="space-y-3"></div>
+</div>
+
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-[390px] px-4 pt-3 pb-7 bg-gradient-to-t from-darkBg via-darkBg to-transparent">
+  <button onclick="openSheet()" class="w-full py-4 rounded-xl bg-primary font-semibold text-[17px] active:scale-[.98] transition"><i class="fas fa-pen mr-1.5"></i>录入比分</button>
+</div>
+
+<div class="mask" id="mask" onclick="closeSheet()"></div>
+
+<!-- 录入比分 -->
+<div class="sheet px-5 pt-5 pb-8" id="sheet">
+  <div class="flex items-center justify-between mb-1">
+    <h3 class="text-[20px] font-bold">录入比分</h3>
+    <button onclick="closeSheet()" class="text-textSecondary"><i class="fas fa-times text-xl"></i></button>
+  </div>
+  <p class="hint mb-4">第 3 轮 · <span class="t2">第二队</span> VS <span class="t4">第四队</span> · 3、4 号场</p>
+  <div id="entry" class="space-y-2.5 mb-4"></div>
+  <div class="rounded-xl bg-[#3A3A3C] p-3.5 mb-4 flex items-center justify-between">
+    <span class="text-[15px]">本场胜盘</span>
+    <span class="text-[15px] font-semibold"><span class="t2" id="sa">2</span> <span class="text-textSecondary">:</span> <span class="t4" id="sb">2</span></span>
+  </div>
+  <div class="hint mb-4"><i class="fas fa-circle-info mr-1"></i>队长与组织者均可录入，双方确认后计入榜单</div>
+  <button onclick="closeSheet()" class="w-full py-4 rounded-xl bg-primary font-semibold text-[17px] active:scale-[.98] transition">提交</button>
+</div>
+
+<script>
+const CATS=['混双','男单','女单','男双'];
+const TEAMS=[
+  {id:3,n:'第三队',c:[3,1,3,2],games:42},
+  {id:4,n:'第四队',c:[2,3,2,0],games:29},
+  {id:1,n:'第一队',c:[0,2,1,2],games:30},
+  {id:2,n:'第二队',c:[1,0,0,2],games:25}
+];
+let expanded=false;
+function renderTable(){
+  const head = `<thead><tr><th class="text-left pl-1" style="width:26%">队伍</th>`
+    + (expanded?CATS.map(c=>`<th>${c}</th>`).join(''):'')
+    + `<th>合计</th><th>胜局</th><th>名次</th></tr></thead>`;
+  const body = '<tbody>'+TEAMS.map((t,i)=>{
+    const total=t.c.reduce((a,b)=>a+b,0);
+    const medal=['🥇','🥈','',''][i];
+    return `<tr>
+      <td class="text-left pl-1"><span class="t${t.id} font-semibold text-[14px]">${t.n}</span> ${medal}</td>
+      ${expanded?t.c.map(v=>`<td class="${v?'':'text-[#48484A]'}">${v||'—'}</td>`).join(''):''}
+      <td><span class="inline-block min-w-7 px-1.5 py-0.5 rounded-md ${i===0?'bg-lime text-darkBg':'bg-[#3A3A3C]'} font-bold">${total}</span></td>
+      <td class="text-white/80">${t.games}</td>
+      <td class="font-semibold">${i+1}</td>
+    </tr>`;
+  }).join('')+'</tbody>';
+  document.getElementById('tbl').innerHTML=head+body;
+}
+function toggleCols(){ expanded=!expanded; document.getElementById('colBtn').textContent=expanded?'收起分项':'展开分项'; renderTable(); }
+renderTable();
+
+const TIES=[
+  {a:'第三队',ai:3,b:'第四队',bi:4,s:'3 : 1',r:['4-0','0-4','4-0','4-1']},
+  {a:'第一队',ai:1,b:'第二队',bi:2,s:'2 : 2',r:['2-4','4-1','4-1','2-4']},
+  {a:'第二队',ai:2,b:'第四队',bi:4,s:'2 : 2',r:['1-4','3-4','1-4','4-1']}
+];
+document.getElementById('ties').innerHTML=TIES.map(t=>`
+  <div class="card p-3.5">
+    <div class="flex items-center justify-between mb-2.5">
+      <div class="text-[15px] font-semibold"><span class="t${t.ai}">${t.a}</span><span class="text-textSecondary mx-1.5 text-[13px]">VS</span><span class="t${t.bi}">${t.b}</span></div>
+      <div class="text-[15px] font-bold">${t.s}</div>
+    </div>
+    <div class="grid grid-cols-4 gap-2">
+      ${CATS.map((c,i)=>{
+        const [x,y]=t.r[i].split('-').map(Number);
+        return `<div class="rounded-lg bg-[#232325] py-2 text-center">
+          <div class="hint">${c}</div>
+          <div class="mt-1 text-[14px] font-semibold"><span class="${x>y?'text-white':'text-textSecondary'}">${x}</span><span class="text-textSecondary text-[11px] mx-0.5">:</span><span class="${y>x?'text-white':'text-textSecondary'}">${y}</span></div>
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`).join('');
+
+const E=[{c:'混双',a:1,b:4},{c:'男单',a:3,b:4},{c:'女单',a:1,b:4},{c:'男双',a:4,b:1}];
+function renderEntry(){
+  document.getElementById('entry').innerHTML=E.map((e,i)=>`
+    <div class="rounded-xl bg-[#3A3A3C] px-3.5 py-3 flex items-center gap-3">
+      <div class="w-10 text-[14px]">${e.c}</div>
+      <div class="flex-1 hint">王磊/李娜 · 张伟/陈曦</div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="bump(${i},'a',1)" class="w-9 h-9 rounded-lg bg-[#2C2C2E] font-semibold ${e.a>e.b?'text-tennis-green':''}">${e.a}</button>
+        <span class="text-textSecondary text-xs">:</span>
+        <button onclick="bump(${i},'b',1)" class="w-9 h-9 rounded-lg bg-[#2C2C2E] font-semibold ${e.b>e.a?'text-tennis-green':''}">${e.b}</button>
+      </div>
+    </div>`).join('');
+  const a=E.filter(e=>e.a>e.b).length, b=E.filter(e=>e.b>e.a).length;
+  document.getElementById('sa').textContent=a; document.getElementById('sb').textContent=b;
+}
+function bump(i,k){ E[i][k]=(E[i][k]+1)%5; renderEntry(); }
+renderEntry();
+
+function openSheet(){document.getElementById('mask').classList.add('on');document.getElementById('sheet').classList.add('on');}
+function closeSheet(){document.getElementById('mask').classList.remove('on');document.getElementById('sheet').classList.remove('on');}
+</script>
+</body>
+</html>

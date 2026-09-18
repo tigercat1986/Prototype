@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>团体赛融入办赛流程 · 交互设计原型</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<script>
+tailwind.config={theme:{extend:{colors:{tennis:{green:'#39B54A',orange:'#FF6B35',blue:'#4A90E2'}}}}}
+</script>
+<style>
+  body{font-family:'SF Pro Display',-apple-system,BlinkMacSystemFont,sans-serif}
+  .phone{width:300px;height:650px;background:#000;border-radius:30px;padding:6px;box-shadow:0 15px 40px rgba(0,0,0,.18);flex-shrink:0}
+  .screen{width:100%;height:100%;background:#1C1C1E;border-radius:24px;overflow:hidden;position:relative}
+  .screen iframe{border:none;width:130%;height:130%;transform:scale(.769);transform-origin:top left}
+  .grid-phones{display:flex;justify-content:center;gap:34px;flex-wrap:wrap;padding:8px 20px 40px}
+  .wrap{display:flex;flex-direction:column;align-items:center;width:300px}
+  .badge{display:inline-block;background:linear-gradient(135deg,#39B54A,#2E8B57);color:#fff;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600}
+  .badge.o{background:linear-gradient(135deg,#FF6B35,#E55A2B)}
+  .badge.b{background:linear-gradient(135deg,#4A90E2,#2F6FC4)}
+</style>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 text-gray-800">
+
+<div class="bg-white shadow-sm border-b border-gray-200 px-6 py-5 text-center sticky top-0 z-10">
+  <h1 class="text-2xl font-bold mb-1">🏆 团体赛如何融入现有办赛流程</h1>
+  <p class="text-sm text-gray-600">不新开入口 · 在「比赛类型」上加一档，下游字段就地变形</p>
+</div>
+
+<!-- 设计判断 -->
+<div class="max-w-5xl mx-auto px-6 py-8">
+  <h2 class="text-lg font-bold mb-3">一、团体赛和个人赛差在哪（决定了要改什么）</h2>
+  <div class="grid md:grid-cols-3 gap-4 mb-8">
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+      <div class="text-xs text-gray-400 mb-1">差异 1</div>
+      <h3 class="font-bold mb-2">参赛单位：人 → 队</h3>
+      <p class="text-sm text-gray-600 leading-relaxed">报名、规模、等级限制、收费全部跟着变。<br><span class="text-tennis-green font-medium">对应改动：</span>参赛规模 8/16/32 人 → 4/6/8 队 + 每队人数；等级按全队平均分；报名费可按队收。</p>
+    </div>
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+      <div class="text-xs text-gray-400 mb-1">差异 2</div>
+      <h3 class="font-bold mb-2">一场比赛 = 一组盘</h3>
+      <p class="text-sm text-gray-600 leading-relaxed">神仙杯里两队交手一次要打 混双/男单/女单/男双 四盘，这是现有流程完全没有的概念。<br><span class="text-tennis-green font-medium">对应改动：</span>新增「对阵盘制」模块（模板 + 可增删排序）。</p>
+    </div>
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+      <div class="text-xs text-gray-400 mb-1">差异 3</div>
+      <h3 class="font-bold mb-2">排名靠胜盘 / 胜局</h3>
+      <p class="text-sm text-gray-600 leading-relaxed">Excel 里那句「按胜盘→胜局数排名」就是规则本体。<br><span class="text-tennis-green font-medium">对应改动：</span>新增「计分与排名」模块，优先级可拖动。</p>
+    </div>
+  </div>
+
+  <h2 class="text-lg font-bold mb-3">二、核心交互决策</h2>
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-8 space-y-4 text-sm leading-relaxed">
+    <div class="flex gap-3">
+      <span class="w-6 h-6 shrink-0 rounded-full bg-tennis-green text-white text-xs font-bold flex items-center justify-center">1</span>
+      <div><b>入口不拆分。</b>「比赛类型」由 单打 / 双打 两档 → 加第三档 <b>团体赛</b>。办赛者的心智路径完全不变，选完之后下方字段原地变形（progressive disclosure），只多出两个新模块，不会让整页看起来变重。</div>
+    </div>
+    <div class="flex gap-3">
+      <span class="w-6 h-6 shrink-0 rounded-full bg-tennis-green text-white text-xs font-bold flex items-center justify-center">2</span>
+      <div><b>盘制先给模板，再给自由度。</b>默认直接命中「神仙杯 4 盘制（混双/男单/女单/男双）」，一次点击就配好；想改的人才展开列表去增删、换项目、改局制。俱乐部 80% 的赛事用模板就够。</div>
+    </div>
+    <div class="flex gap-3">
+      <span class="w-6 h-6 shrink-0 rounded-full bg-tennis-green text-white text-xs font-bold flex items-center justify-center">3</span>
+      <div><b>把「场地数」升级成一等公民。</b>Excel 里 4 个场地列，本质是办赛者手工做的并行排期。表单里填了可用场地数，系统就能实时算出 <b>6 场对阵 / 24 盘 / 6 轮次 / 约 3 小时</b>，并在超出已选时段时立刻预警——这是办业余赛最痛的「到底排不排得下」。</div>
+    </div>
+    <div class="flex gap-3">
+      <span class="w-6 h-6 shrink-0 rounded-full bg-tennis-green text-white text-xs font-bold flex items-center justify-center">4</span>
+      <div><b>组队方式显式化。</b>队长建队自行招募 / 个人报名后组织者均衡分队 / 名单已定直接导入——业余圈三种真实场景都能落，不强迫先凑齐人再开赛。</div>
+    </div>
+    <div class="flex gap-3">
+      <span class="w-6 h-6 shrink-0 rounded-full bg-tennis-green text-white text-xs font-bold flex items-center justify-center">5</span>
+      <div><b>一场对阵拆到两片场并行。</b>4 盘拆成 2 片场 × 2 时段，正是神仙杯 Excel 里的排法（1、2 号场跑一组对阵，3、4 号场跑另一组）。系统按这个规则自动编排并校验人员撞场。</div>
+    </div>
+    <div class="flex gap-3">
+      <span class="w-6 h-6 shrink-0 rounded-full bg-tennis-green text-white text-xs font-bold flex items-center justify-center">6</span>
+      <div><b>计分榜直接替代那张表。</b>队长即时录分 → 胜盘/胜局/名次自动算，默认收起分项、点「展开分项」才显示混双/男单/女单/男双四列，避免手机上塞一张宽表。</div>
+    </div>
+  </div>
+
+  <h2 class="text-lg font-bold mb-3">三、完整流程</h2>
+  <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-2 overflow-x-auto">
+    <div class="flex items-center gap-3 text-sm whitespace-nowrap">
+      <span class="px-3 py-2 rounded-lg bg-gray-100 font-medium">选团体赛</span><i class="fas fa-arrow-right text-gray-300"></i>
+      <span class="px-3 py-2 rounded-lg bg-gray-100 font-medium">队伍数 / 每队人数</span><i class="fas fa-arrow-right text-gray-300"></i>
+      <span class="px-3 py-2 rounded-lg bg-green-50 text-tennis-green font-medium">配盘制</span><i class="fas fa-arrow-right text-gray-300"></i>
+      <span class="px-3 py-2 rounded-lg bg-green-50 text-tennis-green font-medium">定排名规则</span><i class="fas fa-arrow-right text-gray-300"></i>
+      <span class="px-3 py-2 rounded-lg bg-gray-100 font-medium">组队招募</span><i class="fas fa-arrow-right text-gray-300"></i>
+      <span class="px-3 py-2 rounded-lg bg-blue-50 text-tennis-blue font-medium">自动编排</span><i class="fas fa-arrow-right text-gray-300"></i>
+      <span class="px-3 py-2 rounded-lg bg-blue-50 text-tennis-blue font-medium">现场录分</span><i class="fas fa-arrow-right text-gray-300"></i>
+      <span class="px-3 py-2 rounded-lg bg-orange-50 text-tennis-orange font-medium">计分榜 / 战报</span>
+    </div>
+  </div>
+  <p class="text-xs text-gray-500 mb-2">绿色 = 本次新增模块，蓝色 = 新增页面，橙色 = 赛后沉淀</p>
+</div>
+
+<!-- 原型 -->
+<div class="grid-phones">
+  <div class="wrap">
+    <div class="text-center text-[13px] font-bold text-gray-700 mb-3">① 组织正式比赛（团体赛）<span class="badge o ml-1">可交互</span></div>
+    <div class="phone"><div class="screen"><iframe src="create-match-team.html"></iframe></div></div>
+    <p class="mt-3 text-center text-xs text-gray-600">切换「单打/双打/团体赛」看字段变形；点「对阵盘制」「计分与排名」打开配置面板；改场地数 / 队伍数看排期预估实时变化</p>
+  </div>
+  <div class="wrap">
+    <div class="text-center text-[13px] font-bold text-gray-700 mb-3">② 自动对阵编排<span class="badge b ml-1">新增页面</span></div>
+    <div class="phone"><div class="screen"><iframe src="team-schedule.html"></iframe></div></div>
+    <p class="mt-3 text-center text-xs text-gray-600">3 轮 × 2 组对阵 × 2 片场并行 = 24 盘，与神仙杯 Excel 的排法一致</p>
+  </div>
+  <div class="wrap">
+    <div class="text-center text-[13px] font-bold text-gray-700 mb-3">③ 实时计分榜<span class="badge ml-1">替代 Excel</span></div>
+    <div class="phone"><div class="screen"><iframe src="team-scoreboard.html"></iframe></div></div>
+    <p class="mt-3 text-center text-xs text-gray-600">点底部「录入比分」看录分交互；数据取自第三届白云神仙杯真实结果</p>
+  </div>
+</div>
+
+<div class="bg-white border-t border-gray-200 py-6">
+  <p class="text-center text-xs text-gray-500"><i class="fas fa-info-circle mr-1"></i>Swing Diary · 团体赛交互设计原型 · 建议在浏览器中打开本页并直接操作三个原型</p>
+</div>
+</body>
+</html>
